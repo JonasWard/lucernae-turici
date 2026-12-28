@@ -1,136 +1,76 @@
-import React, { useEffect, useState } from 'react';
+import { MaximizeIcon } from 'lucide-react';
+import React, { useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { DisplayType, SemanticsRenderObject } from './configurator/semantics/SemanticsRenderObject';
-import { getDefaultObject, updateDataEntry } from '../urlAsState/objectmap/versionUpdate';
-import { parserObjects } from '../geometryGeneration/versions/parserObjects';
-import { getValueObjectFrom, globalDataAttributeMapper } from '../geometryGeneration/versions/globalDataAttributeMapper';
-import { SemanticlyNestedDataEntry } from '../urlAsState/types/semanticlyNestedDataEntry';
-import { DataEntry } from '../urlAsState/types/dataEntry';
-import BabylonScene from './SceneRendering';
-import { GeometryBaseData } from '../geometryGeneration/baseGeometry';
-import { RenderMethod } from '../geometryGeneration/geometryEntry';
-import { UndoRedo } from './configurator/semantics/UndoRedo';
-import { ViewSettings } from './configurator/ViewSettings';
-import { CameraParameters, ViewCube, ViewCubePosition } from './configurator/ViewCube';
-import { TopNavigation } from './configurator/TopNavigation';
-import '../LandingPage.css';
-import { getURLForData, parseUrlMethod } from '../urlAsState/objectmap/versionReading';
-import { Scene } from '@babylonjs/core';
-import { getHeights } from '../geometryGeneration/geometry';
+import { Button } from '@/components/ui/button';
+import { SMALL_SCREEN, useMediaQuery } from '../hooks/useMediaQuery';
+import { useLampState } from '../hooks/useLampState';
+import { PANELS } from '../state/lampFields';
+import { getSchema } from '../state/lampSchema';
 import { DataSlider } from './configurator/DataSlider';
-
-const displayTypeMap = {
-  ['extrusion']: window.innerHeight < 800 ? DisplayType.DRAWER : DisplayType.POPOVER,
-  ['footprint']: window.innerHeight < 800 ? DisplayType.DRAWER : DisplayType.POPOVER,
-  ['heights']: window.innerHeight < 800 ? DisplayType.DRAWER : DisplayType.POPOVER,
-  ['version']: import.meta.env.DEV ? (window.innerHeight < 800 ? DisplayType.DRAWER : DisplayType.POPOVER) : DisplayType.HIDDEN,
-  ['settings']: window.innerHeight < 800 ? DisplayType.DRAWER : DisplayType.POPOVER,
-  ['base']: window.innerHeight < 800 ? DisplayType.DRAWER : DisplayType.POPOVER,
-  ['shapePostProcessing']: window.innerHeight < 800 ? DisplayType.DRAWER : DisplayType.POPOVER,
-  ['shapePreProcessing']: window.innerHeight < 800 ? DisplayType.DRAWER : DisplayType.POPOVER,
-};
-
-const commingSoon: string[] = ['shapePostProcessing'];
-
-const tryParse = (s: string): SemanticlyNestedDataEntry => {
-  try {
-    return parseUrlMethod(s, parserObjects);
-  } catch (e) {
-    console.warn(e);
-    const data = getDefaultObject(parserObjects, 1);
-    return data;
-  }
-};
+import { Field } from './configurator/Field';
+import { Panel, SHEET_HEIGHT } from './configurator/Panel';
+import { TopNavigation } from './configurator/TopNavigation';
+import { UndoRedo } from './configurator/UndoRedo';
+import { ViewSettings } from './configurator/ViewSettings';
+import { Viewer } from './Viewer';
 
 export const LampConfigurator: React.FC = () => {
   const { stateString } = useParams();
-  const [scene, setScene] = useState<null | Scene>(null);
-
-  const [sliderInput, setSliderInput] = useState<boolean>(true);
-  const [rerender, setRerender] = useState<boolean>(false);
-  const [lastURLFromData, setLastURLFromData] = useState<string>('');
-  const [renderMethod, setRenderMethod] = useState<RenderMethod>(RenderMethod.NORMAL);
+  const { lamp, link, isLinkBroken, setLamp, ...history } = useLampState(stateString);
   const [activeName, setActiveName] = useState<string>('');
-  const [lastCameraParameters, setLastCameraParameters] = useState<CameraParameters | undefined>();
+  const [asSlider, setAsSlider] = useState<boolean>(true);
+  const [wireframe, setWireframe] = useState<boolean>(false);
 
-  const updateURLFromData = (data: SemanticlyNestedDataEntry) => {
-    const newUrl = getURLForData(data);
-    window.history.replaceState(null, 'Same Page Title', `/lucernae-turici/#configurator/${newUrl}`);
-    if (lastURLFromData !== newUrl) setRerender(true);
-    setLastURLFromData(newUrl);
-  };
+  const [fitCount, setFitCount] = useState<number>(0);
+  const fit = () => setFitCount((count) => count + 1);
+  const isSheetOpen = useMediaQuery(SMALL_SCREEN) && activeName !== '';
 
-  const [data, setData] = useState<SemanticlyNestedDataEntry>(tryParse(stateString ?? ''));
-
-  const tryToHandelUndoRedo = (url: string) => {
-    try {
-      setData(parseUrlMethod(url, parserObjects));
-    } catch (e) {
-      console.warn(e);
-    }
-  };
-
-  const updateData = (dataEntry: DataEntry) => setData(updateDataEntry(data, dataEntry, parserObjects));
-
-  useEffect(() => {
-    updateURLFromData(data);
-  }, [data]);
-
-  const resetData = (versionNumber: number) => setData(getDefaultObject(parserObjects, versionNumber));
-  const viewCubePosition = window.innerWidth < 600 ? ViewCubePosition.AllCorners : ViewCubePosition.LeftBottomCorner;
+  const schema = getSchema(lamp.version);
+  const getOpenProps = (name: string) => ({ open: activeName === name, onOpenChange: (open: boolean) => setActiveName(open ? name : '') });
 
   return (
     <>
-      <TopNavigation activeName={activeName} setActiveName={setActiveName} />
-      <BabylonScene
-        setActiveName={setActiveName}
-        gBD={getValueObjectFrom(data, globalDataAttributeMapper) as unknown as GeometryBaseData}
-        rerender={rerender}
-        completedRerender={() => setRerender(false)}
-        renderMethod={renderMethod}
-        lastCameraParameters={lastCameraParameters}
-        scene={scene}
-        setScene={setScene}
-      />
-      <div style={{ position: 'absolute', top: viewCubePosition === ViewCubePosition.AllCorners ? 30 : 0, right: 0, padding: 8 }}>
-        <SemanticsRenderObject
-          asSlider={sliderInput}
-          semantics={data}
-          name={''} // name is not used in this context
-          updateEntry={updateData}
-          versionEnumSemantics={parserObjects[(data['version'].value as number) ?? 1].versionEnumSemantics}
-          activeName={activeName}
-          setActiveName={setActiveName}
-          displayTypeMap={displayTypeMap}
-          updateVersion={(versionNumber) => resetData(versionNumber)}
-          disabled={commingSoon}
-        />
-        <ViewSettings
-          activeName={activeName}
-          setActiveName={setActiveName}
-          renderMethod={renderMethod}
-          setRerender={setRerender}
-          sliderInput={sliderInput}
-          setSliderInput={setSliderInput}
-          setRenderMethod={setRenderMethod}
-          displayTypeMap={displayTypeMap}
-          disabled={commingSoon}
-          scene={scene}
-          data={data}
-        />
-      </div>
-      <DataSlider version={(data['version'].value as number) ?? 1} setData={(value: SemanticlyNestedDataEntry) => setData(value)} />
-      <UndoRedo activeUrl={lastURLFromData} setActiveUrl={tryToHandelUndoRedo} />
-      {import.meta.env.DEV ? (
-        <div style={{ position: 'absolute', left: 150, bottom: 20 }}>
-          height:
-          {getHeights((getValueObjectFrom(data, globalDataAttributeMapper) as unknown as GeometryBaseData).heights)
-            .sort((a, b) => b - a)[0]
-            .toFixed(3)}
-          mm
+      <Viewer lamp={lamp} wireframe={wireframe} placeKey={stateString ?? ''} fitKey={`${fitCount}`} bottom={isSheetOpen ? SHEET_HEIGHT : 0} />
+      <TopNavigation lamp={lamp} link={link} />
+      {isLinkBroken ? (
+        <div role='status' className='absolute top-16 left-1/2 -translate-x-1/2 rounded-md border bg-background px-3 py-2 text-sm'>
+          This link doesn't contain a valid lamp, so here is the standard one.
         </div>
       ) : null}
-      <ViewCube size={20} viewCubePosition={viewCubePosition} onSideChange={setLastCameraParameters} />
+      <div className='absolute top-12 right-3 flex flex-col gap-3 md:top-4'>
+        {PANELS.map(({ name, label, icon }) => {
+          const field = schema.fields.find((f) => f.name === name);
+          if (!field) return null;
+          return (
+            <Panel key={name} label={label} icon={icon} {...getOpenProps(name)}>
+              <Field
+                schema={schema}
+                field={field}
+                value={lamp[name as keyof typeof lamp]}
+                onChange={(value) => setLamp({ ...lamp, [name]: value })}
+                asSlider={asSlider}
+                version={lamp.version}
+              />
+            </Panel>
+          );
+        })}
+        <ViewSettings {...getOpenProps('settings')} {...{ wireframe, setWireframe, asSlider, setAsSlider }}>
+          {lamp.version === 1 ? (
+            <Button variant='outline' size='sm' onClick={() => setLamp({ ...lamp, version: 2 })}>
+              Update lamp to improved shapes
+            </Button>
+          ) : null}
+        </ViewSettings>
+      </div>
+      {isSheetOpen ? null : (
+        <>
+          <DataSlider version={lamp.version} setLamp={setLamp} onRelease={fit} />
+          <UndoRedo {...history} />
+          <Button variant='outline' size='icon' className='absolute bottom-28 left-9' aria-label='Fit lamp in view' title='Fit lamp in view' onClick={fit}>
+            <MaximizeIcon />
+          </Button>
+        </>
+      )}
     </>
   );
 };

@@ -1,23 +1,25 @@
-import { Slider } from 'antd';
-import React, { ReactNode } from 'react';
+import React from 'react';
+import { Slider } from '@/components/ui/slider';
+import { getDigits } from '../../../state/fields';
 
-export const SliderWrapper: React.FC<{
-  icon: ReactNode;
+export interface INumericInputProps {
+  label: string;
+  unit?: string;
   value: number;
   onChange: (value: number) => void;
   min: number;
   max: number;
   step: number;
-  precision: number;
-}> = ({ value, onChange, min, max, step, icon, precision }) =>
-  value || value === 0 ? (
-    <div style={{ display: 'flex', flexDirection: 'column', width: '100%' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', flexDirection: 'row', alignItems: 'center', width: '100%' }}>
-        <div>{icon}</div>
-        <div>{value.toFixed(precision >= 0 ? precision : 0)}</div>
-      </div>
-      <Slider style={{ width: '100%', margin: '5px 0' }} value={value} onChange={onChange} min={min} max={max} step={step} />
+}
+
+export const SliderWrapper: React.FC<INumericInputProps> = ({ value, onChange, min, max, step, label, unit }) => (
+  <div className='flex w-full flex-col text-sm'>
+    <div className='flex w-full items-center justify-between'>
+      <span>{label}</span>
+      <span className='tabular-nums'>
+        {value.toFixed(getDigits(step))} {unit}
+      </span>
     </div>
-  ) : (
-    <span>Value is not valid</span>
-  );
+    <Slider className='my-2' aria-label={label} value={[value]} onValueChange={([v]) => onChange(v)} min={min} max={max} step={step} />
+  </div>
+);

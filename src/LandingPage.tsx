@@ -1,48 +1,35 @@
 import React from 'react';
-import './LandingPage.css';
 import { FaFacebook, FaInstagram, FaLink, FaLinkedin } from 'react-icons/fa';
+import { Link } from 'react-router-dom';
+import { Button } from '@/components/ui/button';
+import lamps from './assets/lamps.webp';
 
-export const LandingPage: React.FC = () => {
-  return (
-    <div className='right-left' style={{ height: '100%' }}>
-      <div className='band-background'>
-        <div className='band left-right'>
-          <h1>Lucernae Turici</h1>
-        </div>
+const LINKS = [
+  { label: 'LinkedIn', icon: <FaLinkedin />, href: 'https://www.linkedin.com/in/wardjonas/' },
+  { label: 'Instagram', icon: <FaInstagram />, href: 'https://www.instagram.com/hybridrationality/' },
+  { label: 'Facebook', icon: <FaFacebook />, href: 'https://www.facebook.com/jonasward.vandenbulcke/' },
+  { label: 'Website', icon: <FaLink />, href: 'https://jonasward.eu/' },
+];
+
+export const LandingPage: React.FC = () => (
+  <div className='flex min-h-full flex-col items-center gap-6 px-6 pt-10 pb-6 text-center'>
+    <h1 className='text-4xl font-bold'>Lucernae Turici</h1>
+    <p className='max-w-md text-lg'>Design your own architectural lamp, then 3D print it or have it made. From Zürich, with love.</p>
+    <Button asChild className='h-11 px-8 text-base'>
+      <Link to='/configurator'>Design a lamp</Link>
+    </Button>
+    <img src={lamps} alt='Three lamps with arched openings, made with the configurator' className='max-h-[50vh] w-full max-w-3xl flex-1 object-contain' />
+    <footer className='flex flex-col items-center gap-2 text-sm'>
+      <div className='flex gap-2'>
+        {LINKS.map(({ label, icon, href }) => (
+          <Button key={label} asChild variant='ghost' size='icon' className="[&_svg:not([class*='size-'])]:size-5">
+            <a href={href} aria-label={label} title={label}>
+              {icon}
+            </a>
+          </Button>
+        ))}
       </div>
-      <div className='band-background'>
-        <p className='band right-left'>Welcome to the first iteration of the Lamp Configurator</p>
-        <p className='band left-right'>from Zürich, with love</p>
-      </div>
-      <div className='band-background'>
-        <div className='band right-left'>
-          <a style={{ padding: '0 20px' }} href='https://www.linkedin.com/in/wardjonas/'>
-            <FaLinkedin size={20} color='#c9c' />
-          </a>
-          <a style={{ padding: '0 20px' }} href='https://www.instagram.com/hybridrationality/'>
-            <FaInstagram size={20} color='#c9c' />
-          </a>
-          <a style={{ padding: '0 20px' }} href='https://www.facebook.com/jonasward.vandenbulcke/'>
-            <FaFacebook size={20} color='#c9c' />
-          </a>
-          <a style={{ padding: '0 20px' }} href='https://jonasward.eu/'>
-            <FaLink size={20} color='#c9c' />
-          </a>
-        </div>
-      </div>
-      <div className='band-background'>
-        <div className='band left-right'>
-          <a href='#configurator' className='cta-button'>
-            Configurator
-          </a>
-          <a href='#dataParserTest' className='cta-button'>
-            Test Page
-          </a>
-        </div>
-      </div>
-      <div className='footer-position'>
-        <div className='footer right-left'>&copy; 2024 Jonas Ward, All rights reserved.</div>
-      </div>
-    </div>
-  );
-};
+      &copy; 2024 Jonas Ward, all rights reserved.
+    </footer>
+  </div>
+);

@@ -19,15 +19,12 @@ export const BABYLON_CANVAS_ID = 'my-canvas';
 type IAppProps = {
   lamp: Lamp;
   wireframe: boolean;
-  rerender: boolean;
-  completedRerender: () => void;
-  setActiveName: (s: string) => void;
   lastCameraParameters?: CameraParameters;
   scene: Scene | null;
   setScene: (scene: Scene) => void;
 };
 
-const App: React.FC<IAppProps> = ({ lamp, rerender, completedRerender, wireframe, setActiveName, lastCameraParameters, scene, setScene }) => {
+const App: React.FC<IAppProps> = ({ lamp, wireframe, lastCameraParameters, scene, setScene }) => {
   const [camera, setCamera] = useState<null | ArcRotateCamera>(null);
 
   const updateGeometry = () => {
@@ -38,11 +35,7 @@ const App: React.FC<IAppProps> = ({ lamp, rerender, completedRerender, wireframe
     } catch (e) {
       console.error(e);
     }
-
-    completedRerender();
   };
-
-  const onClickWindowClearActiveName = () => (window.innerWidth < 800 || window.innerHeight < 800) && setActiveName('');
 
   const onSceneReady = (scene: any) => {
     const [targetHeight, radius] = getHeightAndRadius(lamp);
@@ -53,13 +46,6 @@ const App: React.FC<IAppProps> = ({ lamp, rerender, completedRerender, wireframe
     camera.panningSensibility = 1000;
 
     setCamera(camera);
-
-    const node = document.getElementById(BABYLON_CANVAS_ID);
-    if (node) {
-      node.addEventListener('click', onClickWindowClearActiveName);
-      node.addEventListener('mousedown', onClickWindowClearActiveName);
-      node.addEventListener('touchstart', onClickWindowClearActiveName);
-    }
 
     const canvas = scene.getEngine().getRenderingCanvas();
 
@@ -73,8 +59,6 @@ const App: React.FC<IAppProps> = ({ lamp, rerender, completedRerender, wireframe
     scene.clearColor = new Color4(0, 0, 0, 0);
 
     setScene(scene);
-
-    updateGeometry();
   };
 
   useEffect(() => {
@@ -91,8 +75,8 @@ const App: React.FC<IAppProps> = ({ lamp, rerender, completedRerender, wireframe
   const onRender = (scene: Scene) => {};
 
   useEffect(() => {
-    if (rerender) updateGeometry();
-  }, [rerender, lamp, wireframe]);
+    updateGeometry();
+  }, [lamp, wireframe, scene]);
 
   return (
     <SceneComponent

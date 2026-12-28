@@ -48,6 +48,7 @@ export type Malculmius = {
 };
 export type Footprint = { type: 'square'; size: number } | Grid | Cylinder | Malculmius;
 
+// total is in centimetres
 export type Method =
   | { type: 'none' }
   | { type: 'incremental'; absolute?: boolean; total: number; angle: number }

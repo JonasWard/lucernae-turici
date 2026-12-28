@@ -28,7 +28,7 @@ const getAngle = (method: Method, z: number, min = 0, delta = 1): number => {
     case 'none':
       return 1;
     case 'incremental':
-      return (method.angle * z) / method.total;
+      return (method.angle * z) / (method.total * 10);
     case 'sin':
       return min + delta * Math.PI * 2 * (z / method.period + method.phaseShift + 0.25);
   }

@@ -1,14 +1,10 @@
 import { expect, test } from 'bun:test';
-import { parserObjects } from '../geometryGeneration/versions/parserObjects';
-import { parseUrlMethod } from '../urlAsState/objectmap/versionReading';
+import { readLink } from '../state/lampSchema';
 import { createBaseMesh } from './baseMesh';
 import fixtures from './fixtures.json';
-import { getLampFrom } from './fromLegacyData';
 import { Lamp } from './lamp';
 import { createLampMesh, Triangle } from './lampMesh';
 import { len, sub } from './vector';
-
-const readLink = (link: string) => getLampFrom(parseUrlMethod(link, parserObjects));
 
 const measure = (triangles: Triangle[]) => {
   let [area, volume, radius, height] = [0, 0, 0, 0];

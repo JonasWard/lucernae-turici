@@ -1,131 +1,55 @@
-import React, { useEffect, useState } from 'react';
-import { useParams } from 'react-router-dom';
-import { DisplayType, SemanticsRenderObject } from './configurator/semantics/SemanticsRenderObject';
-import { getDefaultObject, updateDataEntry } from '../urlAsState/objectmap/versionUpdate';
-import { parserObjects } from '../geometryGeneration/versions/parserObjects';
-import { getLampFrom } from '../geometry/fromLegacyData';
-import { SemanticlyNestedDataEntry } from '../urlAsState/types/semanticlyNestedDataEntry';
-import { DataEntry } from '../urlAsState/types/dataEntry';
-import BabylonScene from './SceneRendering';
-import { UndoRedo } from './configurator/semantics/UndoRedo';
-import { ViewSettings } from './configurator/ViewSettings';
-import { CameraParameters, ViewCube, ViewCubePosition } from './configurator/ViewCube';
-import { TopNavigation } from './configurator/TopNavigation';
-import '../LandingPage.css';
-import { getURLForData, parseUrlMethod } from '../urlAsState/objectmap/versionReading';
 import { Scene } from '@babylonjs/core';
-import { getFloors } from '../geometry/shape';
+import React, { useState } from 'react';
+import { useParams } from 'react-router-dom';
+import { useLampState } from '../hooks/useLampState';
+import { PANELS } from '../state/lampFields';
+import { getSchema } from '../state/lampSchema';
 import { DataSlider } from './configurator/DataSlider';
-
-const displayTypeMap = {
-  ['extrusion']: window.innerHeight < 800 ? DisplayType.DRAWER : DisplayType.POPOVER,
-  ['footprint']: window.innerHeight < 800 ? DisplayType.DRAWER : DisplayType.POPOVER,
-  ['heights']: window.innerHeight < 800 ? DisplayType.DRAWER : DisplayType.POPOVER,
-  ['version']: import.meta.env.DEV ? (window.innerHeight < 800 ? DisplayType.DRAWER : DisplayType.POPOVER) : DisplayType.HIDDEN,
-  ['settings']: window.innerHeight < 800 ? DisplayType.DRAWER : DisplayType.POPOVER,
-  ['base']: window.innerHeight < 800 ? DisplayType.DRAWER : DisplayType.POPOVER,
-  ['shapePostProcessing']: window.innerHeight < 800 ? DisplayType.DRAWER : DisplayType.POPOVER,
-  ['shapePreProcessing']: window.innerHeight < 800 ? DisplayType.DRAWER : DisplayType.POPOVER,
-};
-
-const commingSoon: string[] = ['shapePostProcessing'];
-
-const tryParse = (s: string): SemanticlyNestedDataEntry => {
-  try {
-    return parseUrlMethod(s, parserObjects);
-  } catch (e) {
-    console.warn(e);
-    const data = getDefaultObject(parserObjects, 1);
-    return data;
-  }
-};
+import { Field } from './configurator/Field';
+import { Panel } from './configurator/Panel';
+import { TopNavigation } from './configurator/TopNavigation';
+import { UndoRedo } from './configurator/UndoRedo';
+import { CameraParameters, ViewCube, ViewCubePosition } from './configurator/ViewCube';
+import { ViewSettings } from './configurator/ViewSettings';
+import BabylonScene from './SceneRendering';
+import '../LandingPage.css';
 
 export const LampConfigurator: React.FC = () => {
   const { stateString } = useParams();
+  const { lamp, link, isLinkBroken, setLamp, ...history } = useLampState(stateString);
   const [scene, setScene] = useState<null | Scene>(null);
-
-  const [sliderInput, setSliderInput] = useState<boolean>(true);
-  const [rerender, setRerender] = useState<boolean>(false);
-  const [lastURLFromData, setLastURLFromData] = useState<string>('');
-  const [wireframe, setWireframe] = useState<boolean>(false);
   const [activeName, setActiveName] = useState<string>('');
+  const [asSlider, setAsSlider] = useState<boolean>(true);
+  const [wireframe, setWireframe] = useState<boolean>(false);
   const [lastCameraParameters, setLastCameraParameters] = useState<CameraParameters | undefined>();
 
-  const updateURLFromData = (data: SemanticlyNestedDataEntry) => {
-    const newUrl = getURLForData(data);
-    window.history.replaceState(null, 'Same Page Title', `/lucernae-turici/#configurator/${newUrl}`);
-    if (lastURLFromData !== newUrl) setRerender(true);
-    setLastURLFromData(newUrl);
-  };
-
-  const [data, setData] = useState<SemanticlyNestedDataEntry>(tryParse(stateString ?? ''));
-
-  const tryToHandelUndoRedo = (url: string) => {
-    try {
-      setData(parseUrlMethod(url, parserObjects));
-    } catch (e) {
-      console.warn(e);
-    }
-  };
-
-  const updateData = (dataEntry: DataEntry) => setData(updateDataEntry(data, dataEntry, parserObjects));
-
-  useEffect(() => {
-    updateURLFromData(data);
-  }, [data]);
-
-  const resetData = (versionNumber: number) => setData(getDefaultObject(parserObjects, versionNumber));
+  const schema = getSchema(lamp.version);
   const viewCubePosition = window.innerWidth < 600 ? ViewCubePosition.AllCorners : ViewCubePosition.LeftBottomCorner;
+  const getOpenProps = (name: string) => ({ open: activeName === name, onOpenChange: (open: boolean) => setActiveName(open ? name : '') });
 
   return (
     <>
       <TopNavigation activeName={activeName} setActiveName={setActiveName} />
-      <BabylonScene
-        setActiveName={setActiveName}
-        lamp={getLampFrom(data)}
-        rerender={rerender}
-        completedRerender={() => setRerender(false)}
-        wireframe={wireframe}
-        lastCameraParameters={lastCameraParameters}
-        scene={scene}
-        setScene={setScene}
-      />
-      <div style={{ position: 'absolute', top: viewCubePosition === ViewCubePosition.AllCorners ? 30 : 0, right: 0, padding: 8 }}>
-        <SemanticsRenderObject
-          asSlider={sliderInput}
-          semantics={data}
-          name={''} // name is not used in this context
-          updateEntry={updateData}
-          versionEnumSemantics={parserObjects[(data['version'].value as number) ?? 1].versionEnumSemantics}
-          activeName={activeName}
-          setActiveName={setActiveName}
-          displayTypeMap={displayTypeMap}
-          updateVersion={(versionNumber) => resetData(versionNumber)}
-          disabled={commingSoon}
-        />
-        <ViewSettings
-          activeName={activeName}
-          setActiveName={setActiveName}
-          wireframe={wireframe}
-          setRerender={setRerender}
-          sliderInput={sliderInput}
-          setSliderInput={setSliderInput}
-          setWireframe={setWireframe}
-          displayTypeMap={displayTypeMap}
-          disabled={commingSoon}
-          scene={scene}
-          data={data}
-        />
-      </div>
-      <DataSlider version={(data['version'].value as number) ?? 1} setData={(value: SemanticlyNestedDataEntry) => setData(value)} />
-      <UndoRedo activeUrl={lastURLFromData} setActiveUrl={tryToHandelUndoRedo} />
-      {import.meta.env.DEV ? (
-        <div style={{ position: 'absolute', left: 150, bottom: 20 }}>
-          height:
-          {getFloors(getLampFrom(data).heights).pop()?.toFixed(3)}
-          mm
+      <BabylonScene lamp={lamp} wireframe={wireframe} lastCameraParameters={lastCameraParameters} scene={scene} setScene={setScene} />
+      {isLinkBroken ? (
+        <div role='status' className='absolute top-16 left-1/2 -translate-x-1/2 rounded-md border bg-background px-3 py-2 text-sm'>
+          This link doesn't contain a valid lamp, so here is the standard one.
         </div>
       ) : null}
+      <div className='absolute top-12 right-3 flex flex-col gap-3 md:top-4'>
+        {PANELS.map(({ name, label, icon }) => {
+          const field = schema.fields.find((f) => f.name === name);
+          if (!field) return null;
+          return (
+            <Panel key={name} label={label} icon={icon} {...getOpenProps(name)}>
+              <Field schema={schema} field={field} value={lamp[name as keyof typeof lamp]} onChange={(value) => setLamp({ ...lamp, [name]: value })} asSlider={asSlider} />
+            </Panel>
+          );
+        })}
+        <ViewSettings {...getOpenProps('settings')} {...{ wireframe, setWireframe, asSlider, setAsSlider, scene, link }} />
+      </div>
+      <DataSlider version={lamp.version} setLamp={setLamp} />
+      <UndoRedo {...history} />
       <ViewCube size={20} viewCubePosition={viewCubePosition} onSideChange={setLastCameraParameters} />
     </>
   );

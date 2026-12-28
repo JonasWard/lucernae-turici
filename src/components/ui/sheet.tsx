@@ -14,12 +14,15 @@ const SheetContent = ({
   children,
   side = 'right',
   ...props
-}: React.ComponentProps<typeof SheetPrimitive.Content> & { side?: 'left' | 'right' }) => (
+}: React.ComponentProps<typeof SheetPrimitive.Content> & { side?: 'bottom' | 'left' | 'right' }) => (
   <SheetPrimitive.Portal>
     <SheetPrimitive.Content
       data-slot='sheet-content'
       className={cn(
-        'fixed inset-y-0 z-50 flex h-full w-3/4 flex-col gap-4 bg-background shadow-lg transition ease-in-out data-[state=closed]:animate-out data-[state=closed]:duration-300 data-[state=open]:animate-in data-[state=open]:duration-300 sm:max-w-sm',
+        'fixed z-50 flex flex-col gap-4 bg-background shadow-lg transition ease-in-out data-[state=closed]:animate-out data-[state=closed]:duration-300 data-[state=open]:animate-in data-[state=open]:duration-300',
+        side === 'bottom' &&
+          'inset-x-0 bottom-0 max-h-[45dvh] rounded-t-xl border-t data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom',
+        side !== 'bottom' && 'inset-y-0 h-full w-3/4 sm:max-w-sm',
         side === 'right' && 'right-0 border-l data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right',
         side === 'left' && 'left-0 border-r data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left',
         className

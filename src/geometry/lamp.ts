@@ -1,0 +1,56 @@
+/** Everything that defines a lamp, all lengths in millimetres */
+export interface Lamp {
+  version: number;
+  extrusion: Extrusion;
+  footprint: Footprint;
+  heights: Heights;
+  base: { sideHeight: number; sideInnerRadius: number };
+  preProcessing?: { warp: Method; twist: Method }; // the alpha links don't have these
+}
+
+type Insets = { insetTop: number; insetBottom: number; insetSides: number };
+
+export type Extrusion = Insets &
+  (
+    | { type: 'square' }
+    | { type: 'arc' | 'ellipse'; radiusTop: number }
+    | { type: 'gothic'; radiusTop: number; pointedness: number }
+    | { type: 'nested'; radiusTop: number; pointedness: number; divisionPointedness: number; divisionCount: number; divisionResolution: number }
+  );
+
+// grids without a shell thickness are the ones from the alpha links, these are laid out as a plain rectangle
+export type Grid = {
+  type: 'squareGrid' | 'triangleGrid' | 'hexGrid';
+  size: number;
+  xCount: number;
+  yCount: number;
+  shellThickness?: number;
+  bufferInside?: number;
+  bufferOutside?: number;
+};
+export type Cylinder = {
+  type: 'cylinder';
+  bufferInside: number;
+  radius0: number;
+  radius1: number;
+  radius2: number;
+  bufferOutside: number;
+  segments: number;
+};
+export type Malculmius = {
+  type: 'malculmius';
+  circleRadius: number;
+  circleDivisions: number;
+  angleSplit: number;
+  offsetA: number;
+  offsetB: number;
+  innerRadius: number;
+};
+export type Footprint = { type: 'square'; size: number } | Grid | Cylinder | Malculmius;
+
+export type Method =
+  | { type: 'none' }
+  | { type: 'incremental'; absolute?: boolean; total: number; angle: number }
+  | { type: 'sin'; absolute?: boolean; max: number; min: number; period: number; phaseShift: number };
+
+export type Heights = { storyCount: number; method: Method; totalHeight?: number; baseHeight?: number };

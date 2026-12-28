@@ -7,7 +7,11 @@ export interface Lamp {
   base: { sideHeight: number; sideInnerRadius: number };
   preProcessing?: { warp: Method; twist: Method; smooth?: boolean }; // the alpha links don't have these
   shade?: Shade; // since version 3
+  smoothing?: Smoothing; // since version 4, before that preProcessing has smooth
 }
+
+/** Parts of the way from flat (0) to smooth (1) for the outside, also possible below and above that */
+export type Smoothing = { around: number; up: number; bulge: number };
 
 type ShadeShape = { distance: number; smoothness: number; thickness: number };
 export type Shade =

@@ -86,8 +86,17 @@ export const createDeformation = (lamp: Lamp): ((p: V, z: number) => V) => {
   const { warp, twist } = preProcessing;
   const isLegacy = version < 2 && !isLegacyCollapsed(warp, twist);
 
+  // a lamp has far more points than heights
+  const known = new Map<number, V>();
+  const getMatrix = (z: number): V => {
+    const matrix =
+      known.get(z) ?? (isLegacy ? getLegacyDeformation(warp, twist, z) : polar(...(getDeformation(warp, twist, z).reverse() as [number, number])));
+    known.set(z, matrix);
+    return matrix;
+  };
+
   return ([x, y], z) => {
-    const [cos, sin] = isLegacy ? getLegacyDeformation(warp, twist, z) : polar(...(getDeformation(warp, twist, z).reverse() as [number, number]));
+    const [cos, sin] = getMatrix(z);
     return [x * cos - y * sin, x * sin + y * cos, z];
   };
 };

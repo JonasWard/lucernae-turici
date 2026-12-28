@@ -7,8 +7,8 @@ import { add, len, mean, mix, range, sub, V } from './vector';
 
 export type Triangle = [V, V, V];
 
-// height in which a smooth lamp gets split, divided by the divisions of an arch: 5 mm on the screen and 1.25 mm in exports
-const SMOOTH_STEP = 40;
+// height in which a smooth lamp gets split, divided by the divisions of an arch: 8 mm on the screen and 2 mm in exports
+const SMOOTH_STEP = 64;
 
 const MINIMUM_VERTICAL_COVERING = 1.5;
 const MINIMUM_HORIZONTAL_COVERING = 3;
@@ -124,7 +124,8 @@ export const createLampMesh = (lamp: Lamp, divisions = 8, hasLimits = lamp.versi
   };
 
   // arches over the full height start in the corner of the opening, which gives triangles without a surface
-  const hasSurface = ([a, b, c]: Triangle) => ![sub(a, b), sub(b, c), sub(c, a)].some((side) => len(side) < 1e-6);
+  const isSame = (a: V, b: V) => Math.abs(a[0] - b[0]) < 1e-6 && Math.abs(a[1] - b[1]) < 1e-6 && Math.abs(a[2] - b[2]) < 1e-6;
+  const hasSurface = ([a, b, c]: Triangle) => !isSame(a, b) && !isSame(b, c) && !isSame(c, a);
   const triangles = range(floors.length - 1)
     .flatMap((story) => cells.flatMap((cell) => createCellStory(cell, story)))
     .filter(hasSurface);

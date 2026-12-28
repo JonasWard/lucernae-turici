@@ -33,8 +33,8 @@ export interface LampLoop extends Loop<LampSetting> {
 export const lampLoop0: LampLoop = {
   // every wave goes up and down a whole number of times, so the end of the loop is its start
   settings: {
-    openness: (u) => 0.35 + 0.5 * wave(3 * u + 0.2),
-    detail: (u) => 0.2 + 0.6 * wave(2 * u + 0.05),
+    openness: (u) => 0.48 + 0.42 * wave(3 * u + 0.2),
+    detail: (u) => 0.2 + 0.45 * wave(2 * u + 0.05),
     movement: (u) => wave(3 * u) * (0.45 + 0.55 * wave(u)),
     height: (u) => 0.3 + 0.45 * wave(2 * u + 0.3),
   },
@@ -50,5 +50,11 @@ export const lampLoop0: LampLoop = {
     { plan: 'hexGrid', opening: 'gothic', radius: 46, hole: 0.3, points: 0, gaps: 0, arch: 0.7, roundness: 0.3, growth: 0.1, waist: 0.15, waves: 1, start: 0.9, twist: 1.6 },
     { plan: 'squareGrid', opening: 'arc', radius: 42, hole: 0.25, points: 0, gaps: 0, arch: 0.5, roundness: 0.4, growth: 0.25, waist: 0.2, waves: 1, start: 1, twist: 1.1 },
   ],
-  pace: [0, 100],
+  // prettier-ignore
+  pace: [
+    0, 2.74, 5.08, 7.17, 8.57, 9.77, 11.11, 12.91, 14.42, 16.03, 17.88, 19.39, 21.05, 22.53,
+    24.37, 26.3, 28.83, 30.94, 35.33, 39.42, 42.16, 44.02, 45.53, 47.54, 49.6, 51.46, 52.83, 54.13,
+    55.7, 56.77, 58.5, 60.51, 62.19, 64.09, 67.62, 70.15, 71.83, 73.52, 75.35, 77.51, 80.65, 81.71,
+    85.36, 87.97, 90.58, 92.64, 93.7, 96.18, 100,
+  ],
 };

@@ -8,47 +8,21 @@ import { getWarnings } from './getWarnings';
 import { createLampMesh, getVolume, Triangle } from './lampMesh';
 import { createShadeMesh, createShadeRings } from './shadeMesh';
 import { createDeformation, getFloors } from './shape';
+import { countProblems } from './testHelpers';
 import { len, range, sub, V } from './vector';
 
 // the fixtures take a few seconds, more on a busy machine
 setDefaultTimeout(30000);
 
 const measure = (triangles: Triangle[]) => {
-  let [area, volume, radius, height] = [0, 0, 0, 0];
+  let [area, radius, height] = [0, 0, 0];
   triangles.forEach(([a, b, c]) => {
     const [u, w] = [sub(b, a), sub(c, a)];
-    const normal = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
-    area += len(normal) / 2;
-    volume += (a[0] * normal[0] + a[1] * normal[1] + a[2] * normal[2]) / 6;
+    area += len([u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]]) / 2;
     radius = Math.max(radius, ...[a, b, c].map(([x, y]) => Math.hypot(x, y)));
     height = Math.max(height, a[2], b[2], c[2]);
   });
-  return [area, volume, radius, height];
-};
-
-/** Every edge of a closed mesh is used exactly once in both directions */
-const countProblems = (triangles: Triangle[]) => {
-  const ids = new Map<string, number>();
-  const edges = new Map<number, number>();
-  const toEdge = (from: number, to: number) => from * 2 ** 26 + to;
-  let [open, shared, degenerate, invalid] = [0, 0, 0, 0];
-
-  triangles.forEach((triangle) => {
-    if (!triangle.flat().every(isFinite)) invalid++;
-    // the offset keeps round numbers away from the point where rounding flips
-    const [a, b, c] = triangle.map(([x, y, z]) => {
-      const key = `${Math.round(x * 1e4 + 0.27)},${Math.round(y * 1e4 + 0.27)},${Math.round(z * 1e4 + 0.27)}`;
-      if (!ids.has(key)) ids.set(key, ids.size);
-      return ids.get(key) as number;
-    });
-    if (a === b || b === c || c === a) degenerate++;
-    [toEdge(a, b), toEdge(b, c), toEdge(c, a)].forEach((edge) => edges.set(edge, (edges.get(edge) ?? 0) + 1));
-  });
-  edges.forEach((count, edge) => {
-    if (count !== edges.get(toEdge(edge % 2 ** 26, Math.floor(edge / 2 ** 26)))) open++;
-    if (count > 1) shared++;
-  });
-  return { open, shared, degenerate, invalid };
+  return [area, getVolume(triangles), radius, height];
 };
 
 test('lamps of existing links keep their shape', () => {
@@ -92,7 +66,7 @@ test.each<[string, Partial<Lamp>]>([
 ])('%s is closed and not inside out', (_, change) => {
   const triangles = createLampMesh({ ...lamp, ...change });
   expect(countProblems(triangles)).toMatchObject({ open: 0, invalid: 0 });
-  expect(measure(triangles)[1]).toBeGreaterThan(0);
+  expect(getVolume(triangles)).toBeGreaterThan(0);
 });
 
 test('bases are closed, not inside out and below the lamp', () => {
@@ -100,7 +74,7 @@ test('bases are closed, not inside out and below the lamp', () => {
     .map(([link]) => {
       const lamp = readLink(link as string).lamp;
       const triangles = createBaseMesh(lamp);
-      return { link, ...countProblems(triangles), volume: measure(triangles)[1], maximum: Math.max(...triangles.flat().map((p) => p[2])) };
+      return { link, ...countProblems(triangles), volume: getVolume(triangles), maximum: Math.max(...triangles.flat().map((p) => p[2])) };
     })
     .filter(({ open, shared, degenerate, invalid, volume, maximum }) => open || shared || degenerate || invalid || volume <= 0 || maximum > 0);
   expect(broken).toEqual([]);
@@ -126,7 +100,7 @@ test('all combinations of warp and twist have a volume, also the ones that used 
       [none, incremental, wave].forEach((twist) => {
         const triangles = createLampMesh({ ...lamp, version, preProcessing: { warp, twist } });
         expect(countProblems(triangles)).toMatchObject({ open: 0, invalid: 0 });
-        expect(measure(triangles)[1]).toBeGreaterThan(1000);
+        expect(getVolume(triangles)).toBeGreaterThan(1000);
       })
     )
   );
@@ -146,10 +120,10 @@ const grids = (['squareGrid', 'triangleGrid', 'hexGrid'] as const).flatMap((type
 
 test.each(grids)('rims of a $type with shell $shellThickness are closed', (footprint) => {
   const create = (change: object) => createLampMesh({ ...lamp, version: 2, footprint: { ...footprint, ...change } }, 2);
-  const getVolume = (change: object) => measure(create(change))[1];
+  const getVolumeWith = (change: object) => getVolume(create(change));
   expect(countProblems(create({}))).toEqual({ open: 0, shared: 0, degenerate: 0, invalid: 0 });
-  expect(getVolume({ bufferOutside: 3 })).toBeGreaterThan(getVolume({}));
-  if (footprint.shellThickness === 1) expect(getVolume({ bufferInside: 3 })).toBeGreaterThan(getVolume({}));
+  expect(getVolumeWith({ bufferOutside: 3 })).toBeGreaterThan(getVolumeWith({}));
+  if (footprint.shellThickness === 1) expect(getVolumeWith({ bufferInside: 3 })).toBeGreaterThan(getVolumeWith({}));
   [{ bufferInside: 10, bufferOutside: 10 }, { bufferInside: 0, bufferOutside: 0 }].forEach((change) => expect(countProblems(create(change)).open).toBe(0));
 });
 
@@ -185,7 +159,7 @@ test('smooth lamps are closed and curved', () => {
       [cylinder, malculmius, { type: 'square', size: 50 } as const].forEach((footprint) => {
         const triangles = createLampMesh({ ...lamp, version: 3, footprint, preProcessing: { warp, twist, smooth: true } }, 4);
         expect(countProblems(triangles)).toEqual({ open: 0, shared: 0, degenerate: 0, invalid: 0 });
-        expect(measure(triangles)[1]).toBeGreaterThan(1000);
+        expect(getVolume(triangles)).toBeGreaterThan(1000);
       })
     )
   );

@@ -1,6 +1,7 @@
 import { expect, setDefaultTimeout, test } from 'bun:test';
-import { createLampMesh, getVolume, Triangle } from '../geometry/lampMesh';
+import { createLampMesh, getVolume } from '../geometry/lampMesh';
 import { createShadeMesh } from '../geometry/shadeMesh';
+import { countProblems } from '../geometry/testHelpers';
 import { getWarnings } from '../geometry/getWarnings';
 import { readLink, writeExploreLink, writeLink } from '../state/lampSchema';
 import { getOffset, getPositionForSlider, getSettings, getSliderForPosition, Loop, Place } from './explore';
@@ -15,15 +16,6 @@ const at = (position: number, shadePosition = 0): Explore => ({
   shade: { loop: 0, position: shadePosition, offsets: NO_SHADE_OFFSETS },
 });
 const read = (explore: Explore) => readLink(writeExploreLink(explore)).lamp;
-
-const isClosed = (triangles: Triangle[]) => {
-  const edges = new Map<string, number>();
-  triangles.forEach((t) => {
-    const keys = t.map((p) => p.map((x) => Math.round(x * 1e4 + 0.27)).join());
-    keys.forEach((key, i) => edges.set(`${key}|${keys[(i + 1) % 3]}`, (edges.get(`${key}|${keys[(i + 1) % 3]}`) ?? 0) + 1));
-  });
-  return [...edges].every(([edge, count]) => edges.get(edge.split('|').reverse().join('|')) === count);
-};
 
 ([...lampLoops, ...shadeLoops] as Loop<string>[]).forEach((loop, i) => {
   const place = (position: number, offsets = {}): Place<string> => ({ loop: 0, position, offsets: { ...NO_LAMP_OFFSETS, ...NO_SHADE_OFFSETS, ...offsets } });
@@ -72,8 +64,7 @@ test('lamps are closed, also with the settings at their extremes', () => {
       const lamp = read(e);
       const body = createLampMesh(lamp, 2);
       expect(getVolume(body)).toBeGreaterThan(0);
-      expect(isClosed(body)).toBe(true);
-      expect(isClosed(createShadeMesh(lamp))).toBe(true);
+      [body, createShadeMesh(lamp)].forEach((mesh) => expect(countProblems(mesh)).toMatchObject({ open: 0, invalid: 0 }));
     });
   });
 });

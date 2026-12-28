@@ -2,13 +2,8 @@ import { Bounds, GizmoHelper, GizmoViewcube, OrbitControls, useBounds } from '@r
 import { Canvas, RootState, useThree } from '@react-three/fiber';
 import React, { useDeferredValue, useEffect, useMemo, useRef } from 'react';
 import { BufferGeometry, MathUtils, PerspectiveCamera, Sphere, Vector3 } from 'three';
-import { toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { Lamp } from '../geometry/lamp';
-import { createLampGeometry, createShadeGeometry } from './lampGeometry';
-
-const CREASE_ANGLE = Math.PI / 9;
-
-const SHADE_CREASE_ANGLE = Math.PI / 3;
+import { createViewGeometry } from './lampGeometry';
 
 const VIEW_DIRECTION = new Vector3(1, 0.7, 1).normalize();
 
@@ -40,11 +35,10 @@ interface IViewerProps {
 type ILampMeshProps = Pick<IViewerProps, 'lamp' | 'placeKey' | 'fitKey' | 'wireframe' | 'isShadeVisible' | 'onResult' | 'onPicture'>;
 
 const LampMesh: React.FC<ILampMeshProps> = ({ lamp, wireframe, isShadeVisible, placeKey, fitKey, onResult, onPicture }) => {
-  const last = useRef<{ body: BufferGeometry; shade: BufferGeometry | null }>({ body: new BufferGeometry(), shade: null });
+  const last = useRef<ReturnType<typeof createViewGeometry>>({ body: new BufferGeometry(), shade: null });
   const [geometry, isShown] = useMemo(() => {
     try {
-      const shade = createShadeGeometry(lamp);
-      last.current = { body: toCreasedNormals(createLampGeometry(lamp), CREASE_ANGLE), shade: shade && toCreasedNormals(shade, SHADE_CREASE_ANGLE) };
+      last.current = createViewGeometry(lamp);
       return [last.current, true];
     } catch (e) {
       console.error(e);

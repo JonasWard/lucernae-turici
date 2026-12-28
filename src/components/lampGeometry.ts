@@ -1,6 +1,7 @@
 import { Box3, BufferAttribute, BufferGeometry, Mesh, Vector3 } from 'three';
 import { OBJExporter } from 'three/examples/jsm/exporters/OBJExporter.js';
 import { STLExporter } from 'three/examples/jsm/exporters/STLExporter.js';
+import { toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { createBaseMesh } from '../geometry/baseMesh';
 import { Lamp } from '../geometry/lamp';
 import { createLampMesh, Triangle } from '../geometry/lampMesh';
@@ -23,6 +24,12 @@ export const createLampGeometry = (lamp: Lamp, divisions?: number): BufferGeomet
 export const createShadeGeometry = (lamp: Lamp, pointsPerBump?: number): BufferGeometry | null => {
   const triangles = createShadeMesh(lamp, pointsPerBump);
   return triangles.length ? toGeometry(triangles) : null;
+};
+
+/** Lamp and shade the way they look on the screen: round surfaces smooth, edges sharp */
+export const createViewGeometry = (lamp: Lamp): { body: BufferGeometry; shade: BufferGeometry | null } => {
+  const shade = createShadeGeometry(lamp);
+  return { body: toCreasedNormals(createLampGeometry(lamp), Math.PI / 9), shade: shade && toCreasedNormals(shade, Math.PI / 3) };
 };
 
 /** Width, depth and height including the base */

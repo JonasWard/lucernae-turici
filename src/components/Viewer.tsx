@@ -1,7 +1,7 @@
 import { Bounds, GizmoHelper, GizmoViewcube, OrbitControls, useBounds } from '@react-three/drei';
 import { Canvas, useThree } from '@react-three/fiber';
 import React, { useDeferredValue, useEffect, useMemo, useRef } from 'react';
-import { BufferGeometry, Vector3 } from 'three';
+import { BufferGeometry, MathUtils, PerspectiveCamera, Sphere, Vector3 } from 'three';
 import { toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { Lamp } from '../geometry/lamp';
 import { createLampGeometry } from './lampGeometry';
@@ -36,15 +36,21 @@ const LampMesh: React.FC<ILampMeshProps> = ({ lamp, wireframe, placeKey, fitKey,
   useEffect(() => onResult(isShown), [isShown]);
 
   const bounds = useBounds();
-  const camera = useThree((state) => state.camera);
-  const height = useThree((state) => state.size.height);
+  const camera = useThree((state) => state.camera as PerspectiveCamera);
+  const { width, height } = useThree((state) => state.size);
+  const placedKey = useRef<string | null>(null);
   useEffect(() => {
-    const { center, distance } = bounds.refresh().clip().getSize();
-    camera.position.copy(VIEW_DIRECTION).multiplyScalar(distance).add(center);
-  }, [placeKey]);
-  useEffect(() => {
-    bounds.refresh().clip().fit();
-  }, [placeKey, fitKey, height]);
+    const { box, center } = bounds.refresh().clip().getSize();
+    const isPlaced = placedKey.current === placeKey;
+    placedKey.current = placeKey;
+
+    // the distance from where a sphere around the lamp fits in both directions, seen from any side
+    const halfAngle = Math.atan(Math.tan(MathUtils.degToRad(camera.fov / 2)) * Math.min(1, width / height));
+    const distance = (box.getBoundingSphere(new Sphere()).radius / Math.sin(halfAngle)) * 1.05;
+    const direction = isPlaced ? camera.position.clone().sub(center).normalize() : VIEW_DIRECTION;
+    if (!isPlaced) camera.position.copy(center).addScaledVector(direction, distance);
+    bounds.moveTo(center.clone().addScaledVector(direction, distance)).lookAt({ target: center });
+  }, [placeKey, fitKey, width, height]);
 
   return (
     <mesh geometry={geometry} rotation-x={-Math.PI / 2}>
@@ -63,7 +69,7 @@ export const Viewer: React.FC<IViewerProps> = ({ lamp, wireframe, placeKey, fitK
         <hemisphereLight args={['#ffffff', '#b9a9c9', 1.6]} />
         <directionalLight position={[200, 300, 100]} intensity={2} />
         <directionalLight position={[-200, 100, -150]} intensity={0.6} />
-        <Bounds margin={1.25} maxDuration={0.4}>
+        <Bounds maxDuration={0.4}>
           <LampMesh {...deferred} wireframe={wireframe} onResult={onResult} />
         </Bounds>
         <OrbitControls makeDefault />

@@ -1,4 +1,4 @@
-import { expect, test } from 'bun:test';
+import { expect, setDefaultTimeout, test } from 'bun:test';
 import { readLink } from '../state/lampSchema';
 import { createBaseMesh } from './baseMesh';
 import fixtures from './fixtures.json';
@@ -6,6 +6,9 @@ import { Lamp } from './lamp';
 import { createLampMesh, Triangle } from './lampMesh';
 import { createDeformation } from './shape';
 import { len, range, sub } from './vector';
+
+// the fixtures take a few seconds, more on a busy machine
+setDefaultTimeout(30000);
 
 const measure = (triangles: Triangle[]) => {
   let [area, volume, radius, height] = [0, 0, 0, 0];

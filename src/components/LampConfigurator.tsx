@@ -2,6 +2,7 @@ import { MaximizeIcon } from 'lucide-react';
 import React, { useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
+import { getWarnings } from '../geometry/getWarnings';
 import { SMALL_SCREEN, useMediaQuery } from '../hooks/useMediaQuery';
 import { useLampState } from '../hooks/useLampState';
 import { PANELS } from '../state/lampFields';
@@ -21,20 +22,31 @@ export const LampConfigurator: React.FC = () => {
   const [asSlider, setAsSlider] = useState<boolean>(true);
   const [wireframe, setWireframe] = useState<boolean>(false);
 
+  const [isShown, setIsShown] = useState<boolean>(true);
   const [fitCount, setFitCount] = useState<number>(0);
   const fit = () => setFitCount((count) => count + 1);
   const isSheetOpen = useMediaQuery(SMALL_SCREEN) && activeName !== '';
+
+  const notices = [
+    ...(isLinkBroken ? ["This link doesn't contain a valid lamp, so here is the standard one."] : []),
+    ...(isShown ? getWarnings(lamp) : ["These settings don't give a lamp, so you still see the last one. Undo to go back."]),
+  ];
 
   const schema = getSchema(lamp.version);
   const getOpenProps = (name: string) => ({ open: activeName === name, onOpenChange: (open: boolean) => setActiveName(open ? name : '') });
 
   return (
     <>
-      <Viewer lamp={lamp} wireframe={wireframe} placeKey={stateString ?? ''} fitKey={`${fitCount}`} bottom={isSheetOpen ? SHEET_HEIGHT : 0} />
+      <Viewer lamp={lamp} wireframe={wireframe} placeKey={stateString ?? ''} fitKey={`${fitCount}`} bottom={isSheetOpen ? SHEET_HEIGHT : 0} onResult={setIsShown} />
       <TopNavigation lamp={lamp} link={link} />
-      {isLinkBroken ? (
-        <div role='status' className='absolute top-16 left-1/2 -translate-x-1/2 rounded-md border bg-background px-3 py-2 text-sm'>
-          This link doesn't contain a valid lamp, so here is the standard one.
+      {notices.length ? (
+        <div
+          role='status'
+          className='pointer-events-none absolute top-16 left-1/2 flex w-max max-w-[calc(100vw-9rem)] -translate-x-1/2 flex-col gap-1 rounded-md border bg-background/90 px-3 py-2 text-xs md:text-sm'
+        >
+          {notices.map((notice) => (
+            <span key={notice}>{notice}</span>
+          ))}
         </div>
       ) : null}
       <div className='absolute top-12 right-3 flex flex-col gap-3 md:top-4'>

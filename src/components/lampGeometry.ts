@@ -9,6 +9,7 @@ import { createLampMesh } from '../geometry/lampMesh';
 export const createLampGeometry = (lamp: Lamp, divisions?: number): BufferGeometry => {
   const geometry = new BufferGeometry();
   const positions = new Float32Array([createLampMesh(lamp, divisions), createBaseMesh(lamp)].flat(3));
+  if (!positions.every(isFinite)) throw new Error('the lamp has points without a position');
   geometry.setAttribute('position', new BufferAttribute(positions, 3));
   return geometry;
 };

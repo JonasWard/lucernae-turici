@@ -1,7 +1,6 @@
 import { expect, test } from 'bun:test';
 import { UnionField } from 'densing';
-import { Lamp } from '../geometry/lamp';
-import { morph, switchVariant, variantNamesOf } from './fields';
+import { switchVariant, variantNamesOf } from './fields';
 import { getDefaultLamp, getSchema, readLink, upgradeLamp, writeLink } from './lampSchema';
 import links from './links.json';
 
@@ -34,12 +33,6 @@ test('switching to another type keeps the shared values', () => {
   const field = schema.fields.find((f) => f.name === 'extrusion') as UnionField;
   const arc = switchVariant(schema, field, { type: 'gothic', radiusTop: 0.6, insetTop: 0.1, insetBottom: 0.2, insetSides: 0.3, pointedness: 0.4 }, 'arc');
   expect(arc).toEqual({ type: 'arc', radiusTop: 0.6, insetTop: 0.1, insetBottom: 0.2, insetSides: 0.3 });
-});
-
-test('every step of the morph is a valid lamp', () => {
-  [0, 1, 2, 3].forEach((version) => {
-    for (let t = 0; t <= 1; t += 0.01) expect(() => writeLink(morph(getSchema(version), version, t) as Lamp)).not.toThrow();
-  });
 });
 
 test('a version 2 lamp fits in a version 4 link', () => {

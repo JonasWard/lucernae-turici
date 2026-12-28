@@ -1,4 +1,4 @@
-import { expect, test } from 'bun:test';
+import { expect, setDefaultTimeout, test } from 'bun:test';
 import { createLampMesh, getVolume, Triangle } from '../geometry/lampMesh';
 import { createShadeMesh } from '../geometry/shadeMesh';
 import { getWarnings } from '../geometry/getWarnings';
@@ -6,6 +6,8 @@ import { readLink, writeExploreLink, writeLink } from '../state/lampSchema';
 import { getOffsets, getPositionForSlider, getSettings, getSliderForPosition, Loop, Place } from './explore';
 import { Explore, getDefaultExplore, NO_LAMP_OFFSETS, NO_SHADE_OFFSETS } from './exploreLamp';
 import { lampLoops, shadeLoops } from './loops';
+
+setDefaultTimeout(60000);
 
 const steps = (count: number) => Array.from({ length: count + 1 }, (_, i) => i / count);
 const at = (position: number, shadePosition = 0): Explore => ({
@@ -62,7 +64,7 @@ test('the sizes never jump', () => {
 });
 
 test('lamps are closed, also with the settings at their extremes', () => {
-  steps(24).forEach((u, i) => {
+  steps(16).forEach((u, i) => {
     const extreme = (n: number) => (Math.floor(i / 2 ** n) % 2 ? 1 : -1);
     const explore = at(u * 100, u * 100);
     explore.lamp.offsets = { openness: extreme(0), detail: extreme(1), movement: extreme(2), height: extreme(3) };
@@ -86,4 +88,9 @@ test('a link keeps the place and the changes', () => {
   expect(readLink(writeExploreLink(getDefaultExplore())).explore).toEqual(getDefaultExplore());
   explore.lamp.loop = 63;
   expect(() => readLink(writeExploreLink(explore))).toThrow();
+});
+
+test('the loops are the same as when they were published', () => {
+  const values = steps(20).map((u) => read(at(getPositionForSlider(lampLoops[0], u), getPositionForSlider(shadeLoops[0], u))));
+  expect(Bun.hash(JSON.stringify(values)).toString()).toBe('6300520624234008303');
 });

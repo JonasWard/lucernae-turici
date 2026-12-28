@@ -18,6 +18,19 @@ export const getDefaultExplore = (): Explore => ({
   shade: { loop: shadeLoops.length - 1, position: 0, offsets: NO_SHADE_OFFSETS },
 });
 
+const getRandomOffsets = <Name extends string>(offsets: Settings<Name>): Settings<Name> =>
+  Object.fromEntries(Object.keys(offsets).map((name) => [name, Number((Math.random() * 0.5 - 0.25).toFixed(2))])) as Settings<Name>;
+
+/** A random lamp, about half of the time with a shade */
+export const createSurprise = (): Explore => {
+  const { lamp, shade } = getDefaultExplore();
+  const hasShade = Math.random() < 0.5;
+  return {
+    lamp: { ...lamp, position: Math.random() * 100, offsets: getRandomOffsets(lamp.offsets) },
+    shade: hasShade ? { ...shade, position: 10 + Math.random() * 80, offsets: getRandomOffsets(shade.offsets) } : shade,
+  };
+};
+
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 
 type Read = (getValue: (preset: LampPreset) => number) => number;

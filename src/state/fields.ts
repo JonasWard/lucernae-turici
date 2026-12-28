@@ -11,7 +11,7 @@ export const variantNamesOf = (schema: DenseSchema, path: string): string[] => {
   return Object.keys((field as UnionField).variants);
 };
 
-/** Creates the value for a field, with a method that gives the value of the fields with a range */
+/** Creates the value for a field, with a method that gives the value of the fields without fields of their own */
 const createValue = (schema: DenseSchema, field: DenseField, getLeaf: (field: DenseField) => any, getVariant: (field: UnionField) => string): any => {
   const createObject = (fields: DenseField[]): Data => Object.fromEntries(fields.map((f) => [f.name, createValue(schema, f, getLeaf, getVariant)]));
   if (field.type === 'object') return createObject(field.fields);
@@ -48,22 +48,6 @@ export const fitToFields = (schema: DenseSchema, fields: DenseField[], data: Dat
       return [field.name, roundTo(Math.min(Math.max(Math.round(value / step) * step, field.min), field.max), step)];
     })
   );
-
-/** Goes through all the possible values of all the fields, for t from 0 to 1 */
-export const morph = (schema: DenseSchema, version: number, t: number): Data => {
-  const wave = Math.cos(t * 2 * Math.PI) / 2 + 0.5;
-  const getLeaf = (field: DenseField) => {
-    if (field.name === 'version') return version;
-    if (field.type === 'bool') return t >= 0.5;
-    if (field.type === 'int') return field.min + Math.min(Math.floor(wave * (field.max - field.min + 1)), field.max - field.min);
-    if (field.type === 'fixed') return roundTo(field.min + wave * (field.max - field.min), field.precision);
-  };
-  const getVariant = ({ variants }: UnionField) => {
-    const names = Object.keys(variants);
-    return names[Math.min(Math.floor(t * names.length), names.length - 1)];
-  };
-  return Object.fromEntries(schema.fields.map((field) => [field.name, createValue(schema, field, getLeaf, getVariant)]));
-};
 
 export const getDigits = (precision: number) => Math.max(Math.round(-Math.log10(precision)), 0);
 export const roundTo = (value: number, precision: number) => Number(value.toFixed(getDigits(precision)));

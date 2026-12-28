@@ -1,5 +1,5 @@
 import { Heights, Lamp, Method } from './lamp';
-import { range, V } from './vector';
+import { polar, range, V } from './vector';
 
 const getStoryHeight = (method: Method, i: number, base: number): number => {
   switch (method.type) {
@@ -54,12 +54,32 @@ const getLegacyDeformation = (warp: Method, twist: Method, z: number): [number, 
   return [(0.5 + cos / 2) * scale, (0.5 + sin / 2) * scale];
 };
 
+const getWave = (method: { max: number; min: number; period: number; phaseShift: number }, z: number) =>
+  method.min + (method.max - method.min) * (Math.sin(Math.PI * 2 * (z / method.period + method.phaseShift)) / 2 + 0.5);
+
+const MINIMUM_SCALE = 0.1;
+
+/** @returns the angle of the twist and the scale of the plan at a height */
+const getDeformation = (warp: Method, twist: Method, z: number): [number, number] => {
+  const angle = twist.type === 'sin' ? getWave(twist, z) : twist.type === 'incremental' ? getAngle(twist, z) : 0;
+  if (warp.type === 'none') return [angle, 1];
+  const scale = (warp.type === 'sin' ? getWave(warp, z) : Math.sin(getAngle(warp, z)) / 2 + 0.5) + (warp.absolute ? 1 : 0);
+  return [angle, Math.max(scale, MINIMUM_SCALE)];
+};
+
+// in these cases the old calculation gives a lamp without any width
+const isLegacyCollapsed = (warp: Method, twist: Method) =>
+  warp.type !== 'none' && !warp.absolute && (warp.type === 'sin' ? warp.max === 0 && warp.min === 0 : twist.type !== 'none');
+
 /** Creates the method that moves a point in plan to its position at height z */
-export const createDeformation = ({ preProcessing }: Lamp): ((p: V, z: number) => V) => {
+export const createDeformation = ({ version, preProcessing }: Lamp): ((p: V, z: number) => V) => {
   if (!preProcessing || (preProcessing.warp.type === 'none' && preProcessing.twist.type === 'none')) return ([x, y], z) => [x, y, z];
 
+  const { warp, twist } = preProcessing;
+  const isLegacy = version < 2 && !isLegacyCollapsed(warp, twist);
+
   return ([x, y], z) => {
-    const [cos, sin] = getLegacyDeformation(preProcessing.warp, preProcessing.twist, z);
+    const [cos, sin] = isLegacy ? getLegacyDeformation(warp, twist, z) : polar(...(getDeformation(warp, twist, z).reverse() as [number, number]));
     return [x * cos - y * sin, x * sin + y * cos, z];
   };
 };

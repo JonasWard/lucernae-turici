@@ -21,11 +21,11 @@ const createCap = (polygon: V[]): Triangle[] => {
   return outline.map((p, i) => [center, p, outline[(i + 1) % outline.length]]);
 };
 
-const moveTowards = (from: V, to: V, part: number, minimum: number): V => {
+const moveTowards = (from: V, to: V, part: number, minimum: number, maximumPart: number): V => {
   const direction = sub(to, from);
   const length = len(direction);
   if (length < 1e-3) return from;
-  return add(from, direction.map((x) => (x / length) * Math.max(length * part, minimum))); // prettier-ignore
+  return add(from, direction.map((x) => (x / length) * Math.min(Math.max(length * part, minimum), length * maximumPart))); // prettier-ignore
 };
 
 /**
@@ -42,12 +42,16 @@ export const createLampMesh = (lamp: Lamp, divisions = 8): Triangle[] => {
   const profile = [...bottom, ...top];
   const split = bottom.length - 1;
 
+  // without a maximum the openings of low stories and small cells turn inside out, only kept like that for existing links
+  const [maximumSides, maximumHeight] = lamp.version < 2 ? [Infinity, Infinity] : [0.9, 0.45];
+  const moveSideways = (from: V, to: V) => moveTowards(from, to, extrusion.insetSides, MINIMUM_HORIZONTAL_COVERING, maximumSides);
+  const moveVertically = (from: V, to: V, inset: number) => moveTowards(from, to, inset, MINIMUM_VERTICAL_COVERING, maximumHeight);
+
   const createOpening = ({ middleLow, middleHigh, cornerLow, cornerHigh }: Quad): V[] => {
-    const sideLow = moveTowards(cornerLow, middleLow, extrusion.insetSides, MINIMUM_HORIZONTAL_COVERING);
-    const sideHigh = moveTowards(cornerHigh, middleHigh, extrusion.insetSides, MINIMUM_HORIZONTAL_COVERING);
+    const [sideLow, sideHigh] = [moveSideways(cornerLow, middleLow), moveSideways(cornerHigh, middleHigh)];
     // the names are the wrong way around: insetTop is the distance to the floor, changing this would change all the existing lamps
-    const low = [moveTowards(middleLow, middleHigh, extrusion.insetTop, MINIMUM_VERTICAL_COVERING), moveTowards(sideLow, sideHigh, extrusion.insetTop, MINIMUM_VERTICAL_COVERING)]; // prettier-ignore
-    const high = [moveTowards(middleHigh, middleLow, extrusion.insetBottom, MINIMUM_VERTICAL_COVERING), moveTowards(sideHigh, sideLow, extrusion.insetBottom, MINIMUM_VERTICAL_COVERING)]; // prettier-ignore
+    const low = [moveVertically(middleLow, middleHigh, extrusion.insetTop), moveVertically(sideLow, sideHigh, extrusion.insetTop)];
+    const high = [moveVertically(middleHigh, middleLow, extrusion.insetBottom), moveVertically(sideHigh, sideLow, extrusion.insetBottom)];
     return profile.map(([u, v]) => mix(mix(low[0], high[0], v), mix(low[1], high[1], v), u));
   };
 

@@ -4,7 +4,8 @@ import { createBaseMesh } from './baseMesh';
 import fixtures from './fixtures.json';
 import { Lamp } from './lamp';
 import { createLampMesh, Triangle } from './lampMesh';
-import { len, sub } from './vector';
+import { createDeformation } from './shape';
+import { len, range, sub } from './vector';
 
 const measure = (triangles: Triangle[]) => {
   let [area, volume, radius, height] = [0, 0, 0, 0];
@@ -68,6 +69,9 @@ const lamp: Lamp = {
   heights: { totalHeight: 150, storyCount: 5, method: { type: 'none' } },
   base: { sideHeight: 20, sideInnerRadius: 5 },
 };
+const none = { type: 'none' } as const;
+const incremental = { type: 'incremental', total: 5, angle: 2 } as const;
+const wave = { type: 'sin', min: 0.5, max: 2, period: 100, phaseShift: 0.1 } as const;
 const cylinder = { type: 'cylinder', bufferInside: 2, radius0: 12, radius1: 12, radius2: 12, bufferOutside: 2, segments: 8 } as const;
 const malculmius = { type: 'malculmius', circleRadius: 35, circleDivisions: 5, angleSplit: 0.5, offsetA: 0, offsetB: 0, innerRadius: 5 } as const;
 
@@ -94,4 +98,35 @@ test('bases are closed, not inside out and below the lamp', () => {
     })
     .filter(({ open, shared, degenerate, invalid, volume, maximum }) => open || shared || degenerate || invalid || volume <= 0 || maximum > 0);
   expect(broken).toEqual([]);
+});
+
+test.each([incremental, wave])('twist keeps the distance to the axis', (twist) => {
+  const deform = createDeformation({ ...lamp, version: 2, preProcessing: { warp: none, twist } });
+  range(20).forEach((i) => expect(Math.hypot(...deform([3, 4], i * 9).slice(0, 2))).toBeCloseTo(5));
+  expect(deform([3, 4], 30)).not.toEqual([3, 4, 30]);
+});
+
+test('a sin twist turns back and forth', () => {
+  const deform = createDeformation({ ...lamp, version: 2, preProcessing: { warp: none, twist: wave } });
+  const getAngle = (z: number) => Math.atan2(...(deform([1, 0], z).slice(0, 2).reverse() as [number, number]));
+  expect(getAngle(0)).toBeCloseTo(getAngle(100));
+  expect(Math.max(...range(100).map(getAngle))).toBeCloseTo(2, 2);
+  expect(Math.min(...range(100).map(getAngle))).toBeCloseTo(0.5, 2);
+});
+
+test('all combinations of warp and twist have a volume, also the ones that used to collapse', () => {
+  [1, 2].forEach((version) =>
+    [none, incremental, wave].forEach((warp) =>
+      [none, incremental, wave].forEach((twist) => {
+        const triangles = createLampMesh({ ...lamp, version, preProcessing: { warp, twist } });
+        expect(countProblems(triangles)).toMatchObject({ open: 0, invalid: 0 });
+        expect(measure(triangles)[1]).toBeGreaterThan(1000);
+      })
+    )
+  );
+});
+
+test('version 2 has no openings that are inside out or without a width', () => {
+  const lowStories = { ...lamp, version: 2, footprint: { ...malculmius, circleDivisions: 20 }, heights: { ...lamp.heights, totalHeight: 50, storyCount: 20 } };
+  expect(countProblems(createLampMesh(lowStories))).toEqual({ open: 0, shared: 0, degenerate: 0, invalid: 0 });
 });

@@ -135,7 +135,7 @@ const createBetaSchema = (): DenseSchema => {
 const [alpha, beta] = [createAlphaSchema(), createBetaSchema()];
 
 export const getSchema = (version: number): DenseSchema => {
-  if (version > 1) throw new Error(`unknown version ${version}`);
+  if (version > 2) throw new Error(`unknown version ${version}`);
   return version === 0 ? alpha : beta;
 };
 

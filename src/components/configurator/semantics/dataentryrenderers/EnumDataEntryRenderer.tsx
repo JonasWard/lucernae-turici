@@ -1,8 +1,8 @@
-import { Select } from 'antd';
 import { EnumDescriptionWithValueType } from '../../../../urlAsState/types/dataEntry';
 import React from 'react';
 import { VersionEnumSemantics } from '../../../../urlAsState/types/versionParser';
 import { IconRenderer } from '../IconRenderer';
+import { OptionSelect } from '../../helpers/OptionSelect';
 
 export interface IEnumDataEntryRendererProps {
   enumValue: EnumDescriptionWithValueType;
@@ -18,5 +18,5 @@ export const EnumDataEntryRenderer: React.FC<IEnumDataEntryRendererProps> = ({ e
     label: <IconRenderer name={v.label} />,
   }));
 
-  return <Select style={{ width: '100%' }} options={options} value={enumValue.value} onSelect={(value) => onChange({ ...enumValue, value })} />;
+  return <OptionSelect label={enumValue.name} options={options} value={enumValue.value} onSelect={(value) => onChange({ ...enumValue, value })} />;
 };

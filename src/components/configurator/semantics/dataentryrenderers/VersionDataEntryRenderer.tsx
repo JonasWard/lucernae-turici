@@ -1,8 +1,8 @@
-import { Select } from 'antd';
 import { VersionDescriptionWithValueType } from '../../../../urlAsState/types/dataEntry';
 import React, { ReactNode } from 'react';
 import { VersionEnumSemantics } from '../../../../urlAsState/types/versionParser';
 import { IconRenderer } from '../IconRenderer';
+import { OptionSelect } from '../../helpers/OptionSelect';
 
 export interface IVersionDataEntryRendererProps {
   version: VersionDescriptionWithValueType;
@@ -18,5 +18,5 @@ export const VersionDataEntryRenderer: React.FC<IVersionDataEntryRendererProps> 
     label: <IconRenderer name={v.label} />,
   }));
 
-  return <Select style={{ width: '100%' }} options={options} value={version.value} onSelect={(value) => onChange({ ...version, value })} />;
+  return <OptionSelect label={version.name} options={options} value={version.value} onSelect={(value) => onChange({ ...version, value })} />;
 };

@@ -1,4 +1,3 @@
-import { MaximizeIcon } from 'lucide-react';
 import React, { useMemo, useState } from 'react';
 import { FaHistory } from 'react-icons/fa';
 import { useParams } from 'react-router-dom';
@@ -8,10 +7,11 @@ import { SMALL_SCREEN, useMediaQuery } from '../hooks/useMediaQuery';
 import { useLampState } from '../hooks/useLampState';
 import { PANELS } from '../state/lampFields';
 import { addSmoothing, getSchema } from '../state/lampSchema';
+import { Drawer, DRAWER_HEIGHTS } from './configurator/Drawer';
 import { ExplorePanels } from './configurator/ExplorePanels';
 import { Field } from './configurator/Field';
 import { LampList } from './configurator/LampList';
-import { Panel, SHEET_HEIGHT } from './configurator/Panel';
+import { Panel } from './configurator/Panel';
 import { ExportPanels, MenuItem, TopNavigation } from './configurator/TopNavigation';
 import { UndoRedo } from './configurator/UndoRedo';
 import { ViewSettings } from './configurator/ViewSettings';
@@ -28,7 +28,8 @@ export const LampConfigurator: React.FC = () => {
   const [isShown, setIsShown] = useState<boolean>(true);
   const [fitCount, setFitCount] = useState<number>(0);
   const fit = () => setFitCount((count) => count + 1);
-  const isSheetOpen = useMediaQuery(SMALL_SCREEN) && activeName !== '';
+  const isSmall = useMediaQuery(SMALL_SCREEN);
+  const [drawerSize, setDrawerSize] = useState<number>(activeName ? 1 : 0);
 
   const warnings = useMemo(() => getWarnings(lamp), [lamp]);
   const notices = [
@@ -37,11 +38,20 @@ export const LampConfigurator: React.FC = () => {
   ];
 
   const schema = getSchema(lamp.version);
-  const getOpenProps = (name: string) => ({ open: activeName === name, onOpenChange: (open: boolean) => setActiveName(open ? name : '') });
+  const names = [...(explore ? ['exploreLamp', 'exploreShade'] : PANELS.map(({ name }) => name).filter((name) => schema.fields.some((f) => f.name === name))), 'share', 'download'];
+  // the drawer always shows a panel, also after the active one is gone
+  const shownName = isSmall && !names.includes(activeName) ? names[0] : activeName;
+  const getOpenProps = (name: string) => ({
+    open: shownName === name,
+    onOpenChange: (open: boolean) => {
+      setActiveName(open ? name : '');
+      setDrawerSize(Math.max(drawerSize, 1));
+    },
+  });
 
   return (
     <>
-      <Viewer lamp={lamp} wireframe={wireframe} isShadeVisible={isShadeVisible} placeKey={list.activeId} fitKey={`${fitCount}`} bottom={isSheetOpen ? SHEET_HEIGHT : 0} onResult={setIsShown} onPicture={list.setPicture} />
+      <Viewer lamp={lamp} wireframe={wireframe} isShadeVisible={isShadeVisible} placeKey={list.activeId} fitKey={`${fitCount}`} bottom={isSmall ? DRAWER_HEIGHTS[Math.min(drawerSize, 1)] : 0} onResult={setIsShown} onPicture={list.setPicture} />
       <TopNavigation lamp={lamp} link={link}>
         <ViewSettings {...{ wireframe, setWireframe, isShadeVisible, setIsShadeVisible, asSlider, setAsSlider, isExploring: Boolean(explore), setIsExploring }}>
           {lamp.version > 0 && lamp.version < 5 && !explore ? (
@@ -65,7 +75,7 @@ export const LampConfigurator: React.FC = () => {
           ))}
         </div>
       ) : null}
-      <div className='absolute top-17 right-3 bottom-3 flex flex-col gap-3 overflow-y-auto'>
+      <Drawer size={drawerSize} setSize={setDrawerSize} count={names.length} onFit={fit}>
         {explore ? <ExplorePanels {...{ explore, setExplore, getOpenProps }} onRelease={fit} /> : null}
         {(explore ? [] : PANELS).map(({ name, label, icon }) => {
           const field = schema.fields.find((f) => f.name === name);
@@ -84,12 +94,7 @@ export const LampConfigurator: React.FC = () => {
           );
         })}
         <ExportPanels {...{ lamp, link, getOpenProps }} />
-      </div>
-      {isSheetOpen ? null : (
-        <Button variant='outline' size='icon' className='absolute bottom-28 left-9' aria-label='Fit lamp in view' title='Fit lamp in view' onClick={fit}>
-          <MaximizeIcon />
-        </Button>
-      )}
+      </Drawer>
     </>
   );
 };

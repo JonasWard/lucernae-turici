@@ -32,12 +32,9 @@ export const LandingPage: React.FC = () => {
         </div>
       </div>
       <div className='band-background'>
-        <div className='band left-right space-x-5'>
+        <div className='band left-right'>
           <Button asChild>
             <a href='#configurator'>Configurator</a>
-          </Button>
-          <Button asChild variant='outline'>
-            <a href='#dataParserTest'>Test Page</a>
           </Button>
         </div>
       </div>

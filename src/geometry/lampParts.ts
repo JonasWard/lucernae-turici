@@ -16,8 +16,8 @@ export const VALUES_PER_PLACE = 7;
 
 export type Part = { points: number[]; triangles: number[]; places: number[] };
 
-const MINIMUM_VERTICAL_COVERING = 1.5;
-const MINIMUM_HORIZONTAL_COVERING = 3;
+export const MINIMUM_VERTICAL_COVERING = 1.5;
+export const MINIMUM_HORIZONTAL_COVERING = 3;
 // height of the rows on curved surfaces and width of the columns, divided by the divisions of an arch: 8 mm on the screen and 2 mm in exports
 const STEP = 64;
 // sharper turns than this in the outline of an opening are an edge
@@ -25,7 +25,8 @@ const SHARP_COS = Math.cos(0.6);
 
 const NOTHING = [0, 0, 0, 0, 0];
 
-const getCovering = (length: number, part: number, minimum: number, maximumPart: number) => Math.min(Math.max(part, minimum / length), maximumPart);
+/** The part of a length that stays closed next to an opening */
+export const getCovering = (length: number, part: number, minimum: number, maximumPart: number) => Math.min(Math.max(part, minimum / length), maximumPart);
 const getEvenParts = (count: number) => range(count + 1).map((i) => i / count);
 
 class PartBuilder {
@@ -163,7 +164,8 @@ export const createLampParts = (lamp: Lamp, divisions = 8): Part[] => {
       const getRows = (share: number) => (isCurvedUp ? Math.max(Math.ceil((share * height) / step), 1) : 1);
       const opening = createOpening(lamp, divisions, openingColumns, (share) => getRows(share * (top - floor)));
       const toHeight = (v: number) => floor + (top - floor) * v;
-      const [below, above] = [getEvenParts(getRows(floor)), getEvenParts(getRows(1 - top))];
+      // beside an arch the wall above it is a lot higher than in the middle
+      const [below, above] = [toHeight(opening.bottom[opening.bottom.length - 1][1]), 1 - toHeight(opening.top[0][1])].map((share) => getEvenParts(getRows(share)));
 
       [true, false].forEach((isStart) => {
         const place = (t: number) => (isStart ? t : 1 - t);

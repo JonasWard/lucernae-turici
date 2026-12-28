@@ -1,5 +1,5 @@
 import { MaximizeIcon } from 'lucide-react';
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { FaRegLightbulb } from 'react-icons/fa';
 import { useParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
@@ -30,9 +30,10 @@ export const LampConfigurator: React.FC = () => {
   const fit = () => setFitCount((count) => count + 1);
   const isSheetOpen = useMediaQuery(SMALL_SCREEN) && activeName !== '';
 
+  const warnings = useMemo(() => getWarnings(lamp), [lamp]);
   const notices = [
     ...(isLinkBroken ? ["This link doesn't contain a valid lamp, so here is the standard one."] : []),
-    ...(isShown ? getWarnings(lamp) : ["These settings don't give a lamp, so you still see the last one. Undo to go back."]),
+    ...(isShown ? warnings : ["These settings don't give a lamp, so you still see the last one. Undo to go back."]),
   ];
 
   const schema = getSchema(lamp.version);

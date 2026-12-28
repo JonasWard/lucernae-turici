@@ -1,4 +1,5 @@
 import { Triangle } from './lampMesh';
+import { len, range, sub, V } from './vector';
 
 /** Every edge of a closed mesh is used exactly once in both directions */
 export const countProblems = (triangles: Triangle[]) => {
@@ -61,3 +62,43 @@ export const countOpenEdges = ({ positions, indices }: { positions: Float32Array
 
 export const toTriangles = ({ positions, indices }: { positions: Float32Array; indices: Uint32Array }): Triangle[] =>
   [...Array(indices.length / 3).keys()].map((i) => [0, 1, 2].map((j) => [...positions.subarray(indices[i * 3 + j] * 3, indices[i * 3 + j] * 3 + 3)]) as Triangle);
+
+const cross = (a: V, b: V): V => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const dot = (a: V, b: V): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+
+/** How far a line goes through a triangle, 0 when it doesn't or only touches it */
+const getPassedDepth = (from: V, to: V, [a, b, c]: Triangle): number => {
+  const [direction, sideA, sideB] = [sub(to, from), sub(b, a), sub(c, a)];
+  const normal = cross(sideA, sideB);
+  const determinant = -dot(direction, normal);
+  if (Math.abs(determinant) < 1e-7) return 0;
+  const start = sub(from, a);
+  const moment = cross(start, direction);
+  const [t, u, v] = [dot(start, normal), dot(sideB, moment), -dot(sideA, moment)].map((x) => x / determinant);
+  if (t < 0.01 || t > 0.99 || u < 0.01 || v < 0.01 || u + v > 0.99) return 0;
+  return (Math.min(t, 1 - t) * Math.abs(determinant)) / len(normal);
+};
+
+const BOX_SIZE = 5;
+// with fewer points than an exported file round surfaces overlap a tiny bit
+const MINIMUM_DEPTH = 0.1;
+
+/** Compares all the triangles that are close to each other, exact but slow */
+export const hasCrossingWalls = (mesh: { positions: Float32Array; indices: Uint32Array }): boolean => {
+  const ids = weld(mesh.positions);
+  const triangles = toTriangles(mesh).map((points, i) => ({ points, corners: [0, 1, 2].map((j) => ids[mesh.indices[i * 3 + j]]) }));
+  const boxes = new Map<string, typeof triangles>();
+  triangles.forEach((triangle) => {
+    const [xs, ys, zs] = [0, 1, 2].map((axis) => {
+      const values = triangle.points.map((p) => Math.floor(p[axis] / BOX_SIZE));
+      const low = Math.min(...values);
+      return range(Math.max(...values) - low + 1).map((i) => low + i);
+    });
+    for (const x of xs) for (const y of ys) for (const z of zs) boxes.set(`${x},${y},${z}`, [...(boxes.get(`${x},${y},${z}`) ?? []), triangle]);
+  });
+  return [...boxes.values()].some((box) =>
+    box.some(({ points, corners }) =>
+      box.some((other) => !other.corners.some((corner) => corners.includes(corner)) && points.some((p, i) => getPassedDepth(p, points[(i + 1) % 3], other.points) > MINIMUM_DEPTH))
+    )
+  );
+};

@@ -36,6 +36,9 @@ const getAngle = (method: Method, z: number, min = 0, delta = 1): number => {
 
 const getRange = (method: Method): [number, number] => (method.type === 'sin' ? [method.min, method.max - method.min] : [0, 1]);
 
+// below this part of its width a lamp can't be made
+const MINIMUM_SCALE = 0.1;
+
 /**
  * Warp and twist the way versions 0 and 1 did it, only here to keep the lamps of existing links as they are
  * @returns cos and sin parts of the transformation at a height
@@ -48,16 +51,17 @@ const getLegacyDeformation = (warp: Method, twist: Method, z: number): [number, 
   const [min, delta] = getRange(warp);
   const absolute = warp.absolute ? 1 : 0;
   const wave = Math.sin(getAngle(warp, z)) / 2;
-  if (twist.type === 'none') return [min + (delta * wave + 0.5 + absolute) * delta, 0];
+  // a negative width is the same as a positive one that is turned around
+  if (twist.type === 'none') return [Math.max(Math.abs(min + (delta * wave + 0.5 + absolute) * delta), MINIMUM_SCALE), 0];
 
   const scale = (warp.type === 'sin' ? min + (0.5 + wave) * delta : 0) + absolute;
-  return [(0.5 + cos / 2) * scale, (0.5 + sin / 2) * scale];
+  const direction = [0.5 + cos / 2, 0.5 + sin / 2];
+  const length = Math.hypot(...direction);
+  return polar(Math.max(length * scale, MINIMUM_SCALE), Math.atan2(direction[1], direction[0])) as [number, number];
 };
 
 const getWave = (method: { max: number; min: number; period: number; phaseShift: number }, z: number) =>
   method.min + (method.max - method.min) * (Math.sin(Math.PI * 2 * (z / method.period + method.phaseShift)) / 2 + 0.5);
-
-const MINIMUM_SCALE = 0.1;
 
 /** @returns the angle of the twist and the scale of the plan at a height */
 const getDeformation = (warp: Method, twist: Method, z: number): [number, number] => {
@@ -71,9 +75,13 @@ const getDeformation = (warp: Method, twist: Method, z: number): [number, number
 const isLegacyCollapsed = (warp: Method, twist: Method) =>
   warp.type !== 'none' && !warp.absolute && (warp.type === 'sin' ? warp.max === 0 && warp.min === 0 : twist.type !== 'none');
 
+export const isDeformed = ({ preProcessing }: Lamp): boolean =>
+  Boolean(preProcessing && (preProcessing.warp.type !== 'none' || preProcessing.twist.type !== 'none'));
+
 /** Creates the method that moves a point in plan to its position at height z */
-export const createDeformation = ({ version, preProcessing }: Lamp): ((p: V, z: number) => V) => {
-  if (!preProcessing || (preProcessing.warp.type === 'none' && preProcessing.twist.type === 'none')) return ([x, y], z) => [x, y, z];
+export const createDeformation = (lamp: Lamp): ((p: V, z: number) => V) => {
+  const { version, preProcessing } = lamp;
+  if (!preProcessing || !isDeformed(lamp)) return ([x, y], z) => [x, y, z];
 
   const { warp, twist } = preProcessing;
   const isLegacy = version < 2 && !isLegacyCollapsed(warp, twist);

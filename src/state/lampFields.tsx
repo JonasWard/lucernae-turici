@@ -4,7 +4,7 @@ import { CiLineHeight } from 'react-icons/ci';
 import { FaArchway, FaRegSquare, FaVectorSquare } from 'react-icons/fa';
 import { FaRegCircle } from 'react-icons/fa6';
 import { GiArabicDoor, GiBridge, GiColumnVase, GiFootprint, GiPoolTriangle } from 'react-icons/gi';
-import { PiCubeFocusFill, PiRainbowLight, PiStackPlusFill, PiWaveSine } from 'react-icons/pi';
+import { PiCubeFocusFill, PiLampLight, PiRainbowLight, PiStackPlusFill, PiWaveSine } from 'react-icons/pi';
 import { TbCylinder, TbHexagonalPrism, TbHexagons, TbSum } from 'react-icons/tb';
 
 /** How a field is shown, looked up by "parent.name" and then by "name" */
@@ -19,6 +19,7 @@ export const PANELS: { name: string; label: string; icon: ReactNode }[] = [
   { name: 'footprint', label: 'Floor plan', icon: <GiFootprint /> },
   { name: 'heights', label: 'Storeys', icon: <CiLineHeight /> },
   { name: 'base', label: 'Base', icon: <GiColumnVase /> },
+  { name: 'shade', label: 'Shade', icon: <PiLampLight /> },
   { name: 'preProcessing', label: 'Width and twist', icon: <PiCubeFocusFill /> },
 ];
 
@@ -65,6 +66,7 @@ const FIELDS: Record<string, FieldInfo> = {
 
   warp: { label: 'Width' },
   twist: { label: 'Twist' },
+  smooth: { label: 'Smooth curves between storeys' },
   absolute: { label: 'Add to full width' },
   angle: { label: 'Amount', unit: 'rad' },
   total: { label: 'Over a height of', unit: 'cm' },
@@ -72,6 +74,13 @@ const FIELDS: Record<string, FieldInfo> = {
   'twist.min': { label: 'Smallest angle', unit: 'rad' },
   max: { label: 'Wave maximum' },
   min: { label: 'Wave minimum' },
+  shade: { label: 'Shade around the lamp' },
+  distance: { label: 'Distance to the lamp', unit: 'mm' },
+  smoothness: { label: 'Roundness' },
+  thickness: { label: 'Thickness', unit: 'mm' },
+  count: { label: 'Bumps around' },
+  rows: { label: 'Bumps upwards' },
+  depth: { label: 'Bump depth', unit: 'mm' },
   period: { label: 'Wave length', unit: 'mm' },
   phaseShift: { label: 'Wave start' },
 };
@@ -89,6 +98,10 @@ const VARIANTS: Record<string, { label: string; icon: ReactNode }> = {
   cylinder: { label: 'Cylinder', icon: <TbCylinder /> },
   malculmius: { label: 'Star', icon: <TbHexagonalPrism /> },
   'method.none': { label: 'All equal', icon: <PiStackPlusFill /> },
+  plain: { label: 'Plain', icon: <FaRegSquare /> },
+  ribs: { label: 'Ribs', icon: <PiWaveSine /> },
+  waves: { label: 'Spiral waves', icon: <PiWaveSine /> },
+  dimples: { label: 'Bumps', icon: <BsFillGrid3X3GapFill /> },
   none: { label: 'None', icon: <PiStackPlusFill /> },
   'warp.incremental': { label: 'Regular wave', icon: <PiWaveSine /> },
   'warp.sin': { label: 'Adjustable wave', icon: <PiWaveSine /> },

@@ -30,6 +30,15 @@ export const NumberField: React.FC<INumericInputProps> = ({ label, unit, value, 
     setDraft(null);
   };
 
+  // the browser takes care of single steps
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    const direction = { ArrowUp: 1, ArrowDown: -1 }[e.key];
+    if (!direction || !(e.shiftKey || e.altKey)) return;
+    e.preventDefault();
+    setDraft(null);
+    onChange(Math.min(Math.max(value + direction * step * (e.altKey ? 100 : 10), min), max));
+  };
+
   return (
     <label className='flex w-full items-center justify-between gap-2 text-sm'>
       {unit ? `${label} (${unit})` : label}
@@ -44,6 +53,8 @@ export const NumberField: React.FC<INumericInputProps> = ({ label, unit, value, 
         step={step}
         onChange={(e) => handleChange(e.target.value)}
         onBlur={handleBlur}
+        onKeyDown={handleKeyDown}
+        title='Arrow up and down change the value, with shift 10 times and with alt 100 times as fast'
       />
     </label>
   );

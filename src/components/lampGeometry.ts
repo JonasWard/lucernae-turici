@@ -3,33 +3,50 @@ import { OBJExporter } from 'three/examples/jsm/exporters/OBJExporter.js';
 import { STLExporter } from 'three/examples/jsm/exporters/STLExporter.js';
 import { createBaseMesh } from '../geometry/baseMesh';
 import { Lamp } from '../geometry/lamp';
-import { createLampMesh } from '../geometry/lampMesh';
+import { createLampMesh, Triangle } from '../geometry/lampMesh';
+import { createShadeMesh } from '../geometry/shadeMesh';
+
+const toGeometry = (triangles: Triangle[]): BufferGeometry => {
+  const positions = new Float32Array(triangles.length * 9);
+  let i = 0;
+  // a lot faster than flattening
+  for (const triangle of triangles) for (const p of triangle) for (const x of p) positions[i++] = x;
+  if (!positions.every(isFinite)) throw new Error('the lamp has points without a position');
+  return new BufferGeometry().setAttribute('position', new BufferAttribute(positions, 3));
+};
 
 /** Lamp and base in millimetres, with z up */
-export const createLampGeometry = (lamp: Lamp, divisions?: number): BufferGeometry => {
-  const geometry = new BufferGeometry();
-  const positions = new Float32Array([createLampMesh(lamp, divisions), createBaseMesh(lamp)].flat(3));
-  geometry.setAttribute('position', new BufferAttribute(positions, 3));
-  return geometry;
+export const createLampGeometry = (lamp: Lamp, divisions?: number): BufferGeometry =>
+  toGeometry([...createLampMesh(lamp, divisions), ...createBaseMesh(lamp)]);
+
+/** The shade on its own, null for a lamp without one */
+export const createShadeGeometry = (lamp: Lamp, pointsPerBump?: number): BufferGeometry | null => {
+  const triangles = createShadeMesh(lamp, pointsPerBump);
+  return triangles.length ? toGeometry(triangles) : null;
 };
 
 /** Width, depth and height including the base */
 export const getLampSize = (lamp: Lamp): string => {
-  const geometry = createLampGeometry(lamp);
-  geometry.computeBoundingBox();
-  const size = (geometry.boundingBox as Box3).getSize(new Vector3());
+  const box = new Box3();
+  [createLampGeometry(lamp), createShadeGeometry(lamp)].forEach((geometry) => {
+    if (geometry) box.union(new Box3().setFromBufferAttribute(geometry.getAttribute('position') as BufferAttribute));
+  });
+  const size = box.getSize(new Vector3());
   return `${size.toArray().map(Math.round).join(' × ')} mm`;
 };
 
 const EXPORT_DIVISIONS = 32;
+const EXPORT_POINTS_PER_BUMP = 16;
 
-export const downloadLamp = (lamp: Lamp, name: string, type: 'stl' | 'obj') => {
-  const mesh = new Mesh(createLampGeometry(lamp, EXPORT_DIVISIONS));
+export const downloadLamp = (lamp: Lamp, name: string, type: 'stl' | 'obj', part: 'lamp' | 'shade' = 'lamp') => {
+  const geometry = part === 'shade' ? createShadeGeometry(lamp, EXPORT_POINTS_PER_BUMP) : createLampGeometry(lamp, EXPORT_DIVISIONS);
+  if (!geometry) return;
+  const mesh = new Mesh(geometry);
   const data = type === 'stl' ? new STLExporter().parse(mesh, { binary: true }) : new OBJExporter().parse(mesh);
 
   const link = document.createElement('a');
   link.href = URL.createObjectURL(new Blob([data as BlobPart]));
-  link.download = `lamp-${name}.${type}`;
+  link.download = `${part}-${name}.${type}`;
   link.click();
   URL.revokeObjectURL(link.href);
 };

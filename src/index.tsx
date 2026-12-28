@@ -4,6 +4,9 @@ import { Route, Routes, HashRouter as Router } from 'react-router-dom';
 import './index.css';
 import { LampConfigurator } from './components/LampConfigurator';
 import { LandingPage } from './LandingPage';
+import { openShareUrl } from './state/shareLink';
+
+openShareUrl();
 
 const root = ReactDOM.createRoot(document.getElementById('root') as HTMLElement);
 root.render(

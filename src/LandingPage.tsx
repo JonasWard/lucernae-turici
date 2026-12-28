@@ -3,6 +3,7 @@ import { FaFacebook, FaInstagram, FaLink, FaLinkedin } from 'react-icons/fa';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import lamps from './assets/lamps.webp';
+import logo from './assets/logo.svg';
 
 const LINKS = [
   { label: 'LinkedIn', icon: <FaLinkedin />, href: 'https://www.linkedin.com/in/wardjonas/' },
@@ -13,7 +14,10 @@ const LINKS = [
 
 export const LandingPage: React.FC = () => (
   <div className='flex min-h-full flex-col items-center gap-6 px-6 pt-10 pb-6 text-center'>
-    <h1 className='text-4xl font-bold'>Lucernae Turici</h1>
+    <h1 className='flex items-center gap-3 text-4xl font-bold'>
+      <img src={logo} alt='' className='size-12' />
+      Lucernae Turici
+    </h1>
     <p className='max-w-md text-lg'>Design your own architectural lamp, then 3D print it or have it made. From Zürich, with love.</p>
     <Button asChild className='h-11 px-8 text-base'>
       <Link to='/configurator'>Design a lamp</Link>

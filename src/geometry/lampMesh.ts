@@ -1,10 +1,14 @@
 import { Cell, createFootprint, createOutsideCheck } from './footprints';
 import { Lamp } from './lamp';
 import { createProfile } from './profile';
-import { createDeformation, getFloors } from './shape';
+import { createDeformation, getFloors, isDeformed } from './shape';
+import { splitByHeight } from './splitByHeight';
 import { add, len, mean, mix, range, sub, V } from './vector';
 
 export type Triangle = [V, V, V];
+
+// height in which a smooth lamp gets split, divided by the divisions of an arch: 5 mm on the screen and 1.25 mm in exports
+const SMOOTH_STEP = 40;
 
 const MINIMUM_VERTICAL_COVERING = 1.5;
 const MINIMUM_HORIZONTAL_COVERING = 3;
@@ -28,11 +32,23 @@ const moveTowards = (from: V, to: V, part: number, minimum: number, maximumPart:
   return add(from, direction.map((x) => (x / length) * Math.min(Math.max(length * part, minimum), length * maximumPart))); // prettier-ignore
 };
 
+export const getVolume = (triangles: Triangle[]): number =>
+  triangles.reduce((sum, [a, b, c]) => {
+    const normal = [b[1] * c[2] - b[2] * c[1], b[2] * c[0] - b[0] * c[2], b[0] * c[1] - b[1] * c[0]];
+    return sum + (a[0] * normal[0] + a[1] * normal[1] + a[2] * normal[2]) / 6;
+  }, 0);
+
 /**
  * Creates the lamp as a list of triangles, with the outside on the counterclockwise side (z is up)
  * each cell of the footprint is repeated for every story, and gets an opening on all of its sides
  */
-export const createLampMesh = (lamp: Lamp, divisions = 8): Triangle[] => {
+export const createLampMesh = (lamp: Lamp, divisions = 8, hasLimits = lamp.version >= 2): Triangle[] => {
+  if (lamp.preProcessing?.smooth && isDeformed(lamp)) {
+    const deform = createDeformation(lamp);
+    const straight = createLampMesh({ ...lamp, preProcessing: undefined }, divisions, hasLimits);
+    return splitByHeight(straight, SMOOTH_STEP / divisions).map((triangle) => triangle.map((p) => deform(p, p[2])) as Triangle);
+  }
+
   const { extrusion } = lamp;
   const { cells, rims } = createFootprint(lamp);
   const isOutside = createOutsideCheck(cells);
@@ -43,7 +59,7 @@ export const createLampMesh = (lamp: Lamp, divisions = 8): Triangle[] => {
   const split = bottom.length - 1;
 
   // without a maximum the openings of low stories and small cells turn inside out, only kept like that for existing links
-  const [maximumSides, maximumHeight] = lamp.version < 2 ? [Infinity, Infinity] : [0.9, 0.45];
+  const [maximumSides, maximumHeight] = hasLimits ? [0.9, 0.45] : [Infinity, Infinity];
   const moveSideways = (from: V, to: V) => moveTowards(from, to, extrusion.insetSides, MINIMUM_HORIZONTAL_COVERING, maximumSides);
   const moveVertically = (from: V, to: V, inset: number) => moveTowards(from, to, inset, MINIMUM_VERTICAL_COVERING, maximumHeight);
 
@@ -109,7 +125,8 @@ export const createLampMesh = (lamp: Lamp, divisions = 8): Triangle[] => {
 
   // arches over the full height start in the corner of the opening, which gives triangles without a surface
   const hasSurface = ([a, b, c]: Triangle) => ![sub(a, b), sub(b, c), sub(c, a)].some((side) => len(side) < 1e-6);
-  return range(floors.length - 1)
+  const triangles = range(floors.length - 1)
     .flatMap((story) => cells.flatMap((cell) => createCellStory(cell, story)))
     .filter(hasSurface);
+  return hasLimits || getVolume(triangles) > 0 ? triangles : createLampMesh(lamp, divisions, true);
 };

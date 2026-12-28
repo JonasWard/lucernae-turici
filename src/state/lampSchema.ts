@@ -57,8 +57,23 @@ const createAlphaSchema = (): DenseSchema => {
   );
 };
 
-// version 1 and 2, these only differ in how the shape gets calculated
-const createBetaSchema = (): DenseSchema => {
+const createShade = () => {
+  const shape = () => [fixed('distance', 1, 20, 0.5, 5), fixed('smoothness', 0, 1, 0.05, 0.5), fixed('thickness', 0.4, 3, 0.1, 0.8)];
+  const [count, rows, depth] = [int('count', 3, 60, 12), int('rows', 1, 20, 8), fixed('depth', 0.5, 10, 0.5, 2)];
+  return union('shade', 'type', {
+    none: [],
+    plain: shape(),
+    ribs: [...shape(), count, depth],
+    waves: [...shape(), count, rows, depth],
+    dimples: [...shape(), count, rows, depth],
+  });
+};
+
+/**
+ * Versions 1 and 2 only differ in how the shape gets calculated
+ * @param isLatest - version 3, which also has smooth curves and a shade
+ */
+const createBetaSchema = (isLatest: boolean): DenseSchema => {
   const createGrid = () => [
     fixed('size', 8, 120, 1, 20),
     int('xCount', 1, 16, 3),
@@ -77,7 +92,7 @@ const createBetaSchema = (): DenseSchema => {
     );
 
   return schema(
-    int('version', 0, 255, 1),
+    int('version', 0, 255, isLatest ? 3 : 1),
     union(
       'extrusion',
       'type',
@@ -128,15 +143,17 @@ const createBetaSchema = (): DenseSchema => {
       ])
     ),
     object('base', fixed('sideHeight', 10, 100, 1, 20), fixed('sideInnerRadius', 0, 20, 0.1, 5)),
-    object('preProcessing', createShapeMethod('warp'), createShapeMethod('twist'))
+    object('preProcessing', createShapeMethod('warp'), createShapeMethod('twist'), ...(isLatest ? [bool('smooth')] : [])),
+    ...(isLatest ? [createShade()] : [])
   );
 };
 
-const [alpha, beta] = [createAlphaSchema(), createBetaSchema()];
+const [alpha, beta, latest] = [createAlphaSchema(), createBetaSchema(false), createBetaSchema(true)];
 
 export const getSchema = (version: number): DenseSchema => {
-  if (version > 2) throw new Error(`unknown version ${version}`);
-  return version === 0 ? alpha : beta;
+  const schemas = [alpha, beta, beta, latest];
+  if (!schemas[version]) throw new Error(`unknown version ${version}`);
+  return schemas[version];
 };
 
 // the first 8 bits are the version
@@ -144,4 +161,10 @@ const readVersion = (link: string) => base64url.indexOf(link[0]) * 4 + (base64ur
 
 export const readLink = (link: string): Lamp => undensing(getSchema(readVersion(link)), link);
 export const writeLink = (lamp: Lamp): string => densing(getSchema(lamp.version), lamp);
-export const getDefaultLamp = (): Lamp => ({ ...getDefaultData(beta), version: 2 });
+export const getDefaultLamp = (): Lamp => getDefaultData(latest);
+
+/** Version 2 lamps stay exactly the same in version 3, version 1 lamps get the improved shapes */
+export const upgradeLamp = (lamp: Lamp): Lamp => {
+  const { preProcessing, shade } = getDefaultLamp();
+  return { ...lamp, version: 3, preProcessing: { ...preProcessing, ...lamp.preProcessing } as Lamp['preProcessing'], shade };
+};

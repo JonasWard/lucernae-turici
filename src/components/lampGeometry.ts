@@ -7,7 +7,10 @@ import { createLampMesh, Triangle } from '../geometry/lampMesh';
 import { createShadeMesh } from '../geometry/shadeMesh';
 
 const toGeometry = (triangles: Triangle[]): BufferGeometry => {
-  const positions = new Float32Array(triangles.flat(2));
+  const positions = new Float32Array(triangles.length * 9);
+  let i = 0;
+  // a lot faster than flattening
+  for (const triangle of triangles) for (const p of triangle) for (const x of p) positions[i++] = x;
   if (!positions.every(isFinite)) throw new Error('the lamp has points without a position');
   return new BufferGeometry().setAttribute('position', new BufferAttribute(positions, 3));
 };

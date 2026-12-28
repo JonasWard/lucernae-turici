@@ -1,12 +1,12 @@
 import { BufferGeometry, Group, Mesh, MeshStandardMaterial } from 'three';
-import { toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { mergeVertices, toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { createLampGeometry, createShadeGeometry } from '../components/lampGeometry';
 import { Lamp } from '../geometry/lamp';
 
 /** The lamp in metres with y up, standing on the ground, which is how AR viewers want it */
 export const createArModel = (lamp: Lamp): Group => {
   const place = (geometry: BufferGeometry, creaseAngle: number) =>
-    toCreasedNormals(geometry, creaseAngle)
+    mergeVertices(toCreasedNormals(geometry, creaseAngle), 1e-3) // makes the file for phones a lot smaller
       .translate(0, 0, lamp.base.sideHeight)
       .rotateX(-Math.PI / 2)
       .scale(0.001, 0.001, 0.001);

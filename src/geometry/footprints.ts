@@ -93,7 +93,8 @@ const createMalculmius = ({ circleRadius, circleDivisions, angleSplit, offsetA, 
   return range(circleDivisions).flatMap((i) => [...createSector(i, i + angleSplit, offsetA), ...createSector(i + angleSplit, i + 1, offsetB)]);
 };
 
-const getPointKey = (p: V) => p.map((x) => Math.round(x * 100)).join();
+/** The same for points that are less than a hundredth of a millimetre apart */
+export const getPointKey = (p: V) => p.map((x) => Math.round(x * 100)).join();
 const getSide = (cell: Cell, i: number): [V, V] => [cell[i], cell[(i + 1) % cell.length]];
 const getSideKey = (side: V[]) => side.map(getPointKey).sort().join('|');
 

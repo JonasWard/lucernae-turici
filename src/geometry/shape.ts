@@ -1,5 +1,5 @@
 import { Heights, Lamp, Method } from './lamp';
-import { polar, range, V } from './vector';
+import { mix, polar, range, V } from './vector';
 
 const getStoryHeight = (method: Method, i: number, base: number): number => {
   switch (method.type) {
@@ -98,5 +98,20 @@ export const createDeformation = (lamp: Lamp): ((p: V, z: number) => V) => {
   return ([x, y], z) => {
     const [cos, sin] = getMatrix(z);
     return [x * cos - y * sin, x * sin + y * cos, z];
+  };
+};
+
+/** Creates the method that gives where the outside of the lamp goes at a height: the position of the point [1, 0] */
+export const createAxis = (lamp: Lamp): ((z: number) => V) => {
+  const floors = getFloors(lamp.heights);
+  const deform = createDeformation(lamp);
+  const up = lamp.smoothing?.up ?? (lamp.preProcessing?.smooth ? 1 : 0);
+  if (up === 1) return (z) => deform([1, 0], z);
+
+  // without smoothing the walls are straight between two floors
+  return (z) => {
+    const i = Math.max(floors.findIndex((floor) => floor >= z - 1e-9) - 1, 0);
+    const line = mix(deform([1, 0], floors[i]), deform([1, 0], floors[i + 1]), (z - floors[i]) / (floors[i + 1] - floors[i]));
+    return up === 0 ? line : mix(line, deform([1, 0], z), up);
   };
 };

@@ -1,11 +1,15 @@
 import { Box3, BufferAttribute, BufferGeometry, Mesh, Vector3 } from 'three';
 import { OBJExporter } from 'three/examples/jsm/exporters/OBJExporter.js';
 import { STLExporter } from 'three/examples/jsm/exporters/STLExporter.js';
-import { toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { mergeGeometries, mergeVertices, toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { createBaseMesh } from '../geometry/baseMesh';
 import { Lamp } from '../geometry/lamp';
 import { createLampMesh, Triangle } from '../geometry/lampMesh';
+import { createLampPoints } from '../geometry/lampPoints';
 import { createShadeMesh } from '../geometry/shadeMesh';
+
+const LAMP_CREASE_ANGLE = Math.PI / 9;
+const SHADE_CREASE_ANGLE = Math.PI / 3;
 
 const toGeometry = (triangles: Triangle[]): BufferGeometry => {
   const positions = new Float32Array(triangles.length * 9);
@@ -16,9 +20,18 @@ const toGeometry = (triangles: Triangle[]): BufferGeometry => {
   return new BufferGeometry().setAttribute('position', new BufferAttribute(positions, 3));
 };
 
-/** Lamp and base in millimetres, with z up */
-export const createLampGeometry = (lamp: Lamp, divisions?: number): BufferGeometry =>
-  toGeometry([...createLampMesh(lamp, divisions), ...createBaseMesh(lamp)]);
+/** Lamp and base in millimetres, with z up. Since version 5 lamps come with their own normals */
+export const createLampGeometry = (lamp: Lamp, divisions?: number): BufferGeometry => {
+  if (lamp.version < 5) return toGeometry([...createLampMesh(lamp, divisions), ...createBaseMesh(lamp)]);
+
+  const { positions, normals, indices } = createLampPoints(lamp, divisions);
+  if (!positions.every(isFinite)) throw new Error('the lamp has points without a position');
+  const body = new BufferGeometry()
+    .setAttribute('position', new BufferAttribute(positions, 3))
+    .setAttribute('normal', new BufferAttribute(normals, 3))
+    .setIndex(new BufferAttribute(indices, 1));
+  return mergeGeometries([body, mergeVertices(toCreasedNormals(toGeometry(createBaseMesh(lamp)), LAMP_CREASE_ANGLE))]);
+};
 
 /** The shade on its own, null for a lamp without one */
 export const createShadeGeometry = (lamp: Lamp, pointsPerBump?: number): BufferGeometry | null => {
@@ -28,8 +41,11 @@ export const createShadeGeometry = (lamp: Lamp, pointsPerBump?: number): BufferG
 
 /** Lamp and shade the way they look on the screen: round surfaces smooth, edges sharp */
 export const createViewGeometry = (lamp: Lamp): { body: BufferGeometry; shade: BufferGeometry | null } => {
-  const shade = createShadeGeometry(lamp);
-  return { body: toCreasedNormals(createLampGeometry(lamp), Math.PI / 9), shade: shade && toCreasedNormals(shade, Math.PI / 3) };
+  const [body, shade] = [createLampGeometry(lamp), createShadeGeometry(lamp)];
+  return {
+    body: body.hasAttribute('normal') ? body : toCreasedNormals(body, LAMP_CREASE_ANGLE),
+    shade: shade && toCreasedNormals(shade, SHADE_CREASE_ANGLE),
+  };
 };
 
 /** Width, depth and height including the base */

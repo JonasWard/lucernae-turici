@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import { DenseField, DenseSchema, ObjectField, UnionField } from 'densing';
 import { roundTo, switchVariant } from './fields';
-import { getDefaultLamp, getSchema, readLink, upgradeLamp, writeLink } from './lampSchema';
+import { addSmoothing, getDefaultLamp, getSchema, readLink, upgradeLamp, writeLink } from './lampSchema';
 import links from './links.json';
 
 /** The names of the variants of the union at a path like "heights.method" */
@@ -44,6 +44,14 @@ test('switching to another type keeps the shared values', () => {
 test('a version 2 lamp fits in a version 4 link', () => {
   const lamp = { ...getDefaultLamp(), version: 2 };
   expect(readLink(writeLink(upgradeLamp(readLink(writeLink(lamp)).lamp))).lamp).toEqual(getDefaultLamp());
+});
+
+test('smoothing fits in a version 5 link', () => {
+  const old = getDefaultLamp();
+  const lamp = { ...addSmoothing(old), smoothing: { around: 1.35, up: -0.95, bulge: 0.05 } };
+  expect(readLink(writeLink(lamp)).lamp).toEqual(lamp);
+  expect(addSmoothing(old).smoothing!.up).toBe(0);
+  expect(addSmoothing({ ...old, preProcessing: { ...old.preProcessing!, smooth: true } }).smoothing!.up).toBe(1);
 });
 
 test.each([

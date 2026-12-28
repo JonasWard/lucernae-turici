@@ -27,7 +27,8 @@ interface IViewerProps {
   isShadeVisible: boolean;
   placeKey: string; // when this changes the camera goes back to its first position
   fitKey: string; // when this changes the camera moves until the whole lamp is visible
-  bottom: number | string; // space to keep free
+  top: number; // space to keep free
+  bottom: number | string;
   onPicture: (picture: string) => void; // small picture of the lamp, some time after it changed
   onResult: (isShown: boolean) => void; // false when there is no geometry for the lamp, then the last one stays visible
 }
@@ -91,12 +92,12 @@ const LampMesh: React.FC<ILampMeshProps> = ({ lamp, wireframe, isShadeVisible, p
   );
 };
 
-export const Viewer: React.FC<IViewerProps> = ({ lamp, wireframe, isShadeVisible, placeKey, fitKey, bottom, onResult, onPicture }) => {
+export const Viewer: React.FC<IViewerProps> = ({ lamp, wireframe, isShadeVisible, placeKey, fitKey, top, bottom, onResult, onPicture }) => {
   // while dragging the inputs stay responsive, the lamp follows as fast as it can
   const deferred = useDeferredValue(useMemo(() => ({ lamp, placeKey, fitKey }), [lamp, placeKey, fitKey]));
 
   return (
-    <div className='fixed inset-0 touch-none' style={{ bottom }}>
+    <div className='fixed inset-0 touch-none' style={{ top, bottom }}>
       <Canvas frameloop='demand' camera={{ position: [250, 220, 250], fov: 35, near: 1, far: 20000 }}>
         <hemisphereLight args={['#ffffff', '#b9a9c9', 1.6]} />
         <directionalLight position={[200, 300, 100]} intensity={2} />

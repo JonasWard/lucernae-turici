@@ -7,9 +7,14 @@ import { SMALL_SCREEN, useMediaQuery } from '@/hooks/useMediaQuery';
 
 export const SHEET_HEIGHT = '45dvh';
 
-interface IPanelProps {
+export interface IPanel {
+  name: string;
   label: string;
   icon: ReactNode;
+  content: ReactNode;
+}
+
+interface IPanelProps extends Pick<IPanel, 'label' | 'icon'> {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   children: ReactNode;

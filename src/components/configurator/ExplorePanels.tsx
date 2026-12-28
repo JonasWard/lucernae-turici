@@ -5,21 +5,23 @@ import { Button } from '@/components/ui/button';
 import { createSurprise, Explore } from '../../explore/exploreLamp';
 import { lampLoops, shadeLoops } from '../../explore/loops';
 import { ExploreControls } from './ExploreControls';
-import { Panel } from './Panel';
+import { IPanel } from './Panel';
 
 const LAMP_SETTINGS = { openness: 'Openness', detail: 'Detail', movement: 'Movement', height: 'Height' };
 const SHADE_SETTINGS = { distance: 'Distance to the lamp', roundness: 'Roundness', bumps: 'Bumps' };
 
-interface IExplorePanelsProps {
+interface IExplorePanelsOptions {
   explore: Explore;
   setExplore: (explore: Explore) => void;
   onRelease: () => void;
-  getOpenProps: (name: string) => { open: boolean; onOpenChange: (open: boolean) => void };
 }
 
-export const ExplorePanels: React.FC<IExplorePanelsProps> = ({ explore, setExplore, onRelease, getOpenProps }) => (
-  <>
-    <Panel label='Lamp' icon={<PiLampPendant />} {...getOpenProps('exploreLamp')}>
+export const getExplorePanels = ({ explore, setExplore, onRelease }: IExplorePanelsOptions): IPanel[] => [
+  {
+    name: 'exploreLamp',
+    label: 'Lamp',
+    icon: <PiLampPendant />,
+    content: (
       <ExploreControls
         label='Explore lamps'
         loop={lampLoops[explore.lamp.loop]}
@@ -38,8 +40,13 @@ export const ExplorePanels: React.FC<IExplorePanelsProps> = ({ explore, setExplo
           <DicesIcon /> Surprise me
         </Button>
       </ExploreControls>
-    </Panel>
-    <Panel label='Shade' icon={<PiLampLight />} {...getOpenProps('exploreShade')}>
+    ),
+  },
+  {
+    name: 'exploreShade',
+    label: 'Shade',
+    icon: <PiLampLight />,
+    content: (
       <ExploreControls
         label='Explore shades'
         loop={shadeLoops[explore.shade.loop]}
@@ -48,6 +55,6 @@ export const ExplorePanels: React.FC<IExplorePanelsProps> = ({ explore, setExplo
         onChange={(shade) => setExplore({ ...explore, shade })}
         onRelease={onRelease}
       />
-    </Panel>
-  </>
-);
+    ),
+  },
+];

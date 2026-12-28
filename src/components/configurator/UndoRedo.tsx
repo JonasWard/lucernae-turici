@@ -25,13 +25,13 @@ export const UndoRedo: React.FC<IUndoRedoProps> = ({ undo, redo, canUndo, canRed
   }, []);
 
   return (
-    <div className='absolute right-3 bottom-3 flex gap-3 md:right-auto md:left-1/2 md:-translate-x-1/2'>
-      <Button variant='outline' size='sm' onClick={undo} disabled={!canUndo}>
-        Undo <FaUndo />
+    <>
+      <Button variant='ghost' size='sm' className='max-md:h-9' aria-label='Undo' title='Undo' onClick={undo} disabled={!canUndo}>
+        <FaUndo /> <span className='hidden md:inline'>Undo</span>
       </Button>
-      <Button variant='outline' size='sm' onClick={redo} disabled={!canRedo}>
-        <FaRedo /> Redo
+      <Button variant='ghost' size='sm' className='max-md:h-9' aria-label='Redo' title='Redo' onClick={redo} disabled={!canRedo}>
+        <FaRedo /> <span className='hidden md:inline'>Redo</span>
       </Button>
-    </div>
+    </>
   );
 };

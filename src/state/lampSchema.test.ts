@@ -1,8 +1,14 @@
 import { expect, test } from 'bun:test';
-import { UnionField } from 'densing';
-import { roundTo, switchVariant, variantNamesOf } from './fields';
+import { DenseField, DenseSchema, ObjectField, UnionField } from 'densing';
+import { roundTo, switchVariant } from './fields';
 import { getDefaultLamp, getSchema, readLink, upgradeLamp, writeLink } from './lampSchema';
 import links from './links.json';
+
+/** The names of the variants of the union at a path like "heights.method" */
+const variantNamesOf = (schema: DenseSchema, path: string): string[] => {
+  const field = path.split('.').reduce<DenseField | DenseSchema | undefined>((parent, name) => (parent as ObjectField)?.fields.find((f) => f.name === name), schema);
+  return Object.keys((field as UnionField).variants);
+};
 
 test('existing links keep their values and stay the same', () => {
   (links as [string, ...number[]][]).forEach(([link, ...expected]) => {

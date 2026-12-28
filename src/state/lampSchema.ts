@@ -179,11 +179,8 @@ export const getSchema = (version: number): DenseSchema => (version === 4 ? manu
 // the first 8 bits are the version
 const readVersion = (link: string) => base64url.indexOf(link[0]) * 4 + (base64url.indexOf(link[1]) >> 4);
 
-const createLamp = (explore: Explore): Lamp => {
-  const lamp = fitToFields(manual, manual.fields, { version: 4, ...createExploredLamp(explore) });
-  // by hand you have to get the very same numbers
-  return undensing(manual, densing(manual, lamp));
-};
+// rounded, because by hand you have to get the very same numbers
+const createLamp = (explore: Explore) => fitToFields(manual, manual.fields, { version: 4, ...createExploredLamp(explore) }) as Lamp;
 
 /** @returns the lamp, and its place on the loops when that is what the link describes */
 export const readLink = (link: string): { lamp: Lamp; explore?: Explore } => {

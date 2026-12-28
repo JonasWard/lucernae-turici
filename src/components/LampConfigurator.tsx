@@ -10,13 +10,14 @@ import { PANELS } from '../state/lampFields';
 import { addSmoothing, getSchema } from '../state/lampSchema';
 import { ArButton } from './configurator/ArButton';
 import { Download } from './configurator/Download';
+import { Drawer, DRAWER_HEIGHTS, DrawerSize } from './configurator/Drawer';
 import { getExplorePanels } from './configurator/ExplorePanels';
 import { Field } from './configurator/Field';
 import { Header, HEADER_HEIGHT } from './configurator/Header';
 import { HeaderMenu } from './configurator/HeaderMenu';
 import { LampList } from './configurator/LampList';
 import { Order } from './configurator/Order';
-import { IPanel, Panel, SHEET_HEIGHT } from './configurator/Panel';
+import { IPanel, Panel } from './configurator/Panel';
 import { Share } from './configurator/Share';
 import { UndoRedo } from './configurator/UndoRedo';
 import { ViewSettings } from './configurator/ViewSettings';
@@ -33,7 +34,8 @@ export const LampConfigurator: React.FC = () => {
   const [isShown, setIsShown] = useState<boolean>(true);
   const [fitCount, setFitCount] = useState<number>(0);
   const fit = () => setFitCount((count) => count + 1);
-  const isSheetOpen = useMediaQuery(SMALL_SCREEN) && activeName !== '';
+  const isSmall = useMediaQuery(SMALL_SCREEN);
+  const [drawerSize, setDrawerSize] = useState<DrawerSize>(activeName ? 'open' : 'minimal');
 
   const warnings = useMemo(() => getWarnings(lamp), [lamp]);
   const notices = [
@@ -76,7 +78,8 @@ export const LampConfigurator: React.FC = () => {
         placeKey={list.activeId}
         fitKey={`${fitCount}`}
         top={HEADER_HEIGHT}
-        bottom={isSheetOpen ? SHEET_HEIGHT : 0}
+        bottom={isSmall ? DRAWER_HEIGHTS[drawerSize === 'full' ? 'open' : drawerSize] : 0} // a full drawer covers the lamp, no need to resize it
+        isCubeVisible={!isSmall}
         onResult={setIsShown}
         onPicture={list.setPicture}
       />
@@ -113,20 +116,31 @@ export const LampConfigurator: React.FC = () => {
           </div>
         ) : null}
       </div>
-      <div
-        className='fixed right-2 flex flex-col gap-3 overflow-y-auto p-1'
-        style={{ top: HEADER_HEIGHT + 8, maxHeight: `calc(100dvh - ${HEADER_HEIGHT + 16}px)` }}
-      >
-        {panels.map(({ name, label, icon, content }) => (
-          <Panel key={name} label={label} icon={icon} open={activeName === name} onOpenChange={(open) => setActiveName(open ? name : '')}>
-            {content}
-          </Panel>
-        ))}
-      </div>
-      {isSheetOpen ? null : (
-        <Button variant='outline' size='icon' className='fixed bottom-28 left-9' aria-label='Fit lamp in view' title='Fit lamp in view' onClick={fit}>
-          <MaximizeIcon />
-        </Button>
+      {isSmall ? (
+        <Drawer
+          panels={panels}
+          activeName={panels.some(({ name }) => name === activeName) ? activeName : panels[0].name}
+          setActiveName={setActiveName}
+          size={drawerSize}
+          setSize={setDrawerSize}
+          onFit={fit}
+        />
+      ) : (
+        <>
+          <div
+            className='fixed right-2 flex flex-col gap-3 overflow-y-auto p-1'
+            style={{ top: HEADER_HEIGHT + 8, maxHeight: `calc(100dvh - ${HEADER_HEIGHT + 16}px)` }}
+          >
+            {panels.map(({ name, label, icon, content }) => (
+              <Panel key={name} label={label} icon={icon} open={activeName === name} onOpenChange={(open) => setActiveName(open ? name : '')}>
+                {content}
+              </Panel>
+            ))}
+          </div>
+          <Button variant='outline' size='icon' className='fixed bottom-28 left-9' aria-label='Fit lamp in view' title='Fit lamp in view' onClick={fit}>
+            <MaximizeIcon />
+          </Button>
+        </>
       )}
     </>
   );

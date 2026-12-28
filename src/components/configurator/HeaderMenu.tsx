@@ -22,6 +22,7 @@ export const HeaderMenu: React.FC<IHeaderMenuProps> = ({ label, buttonText, icon
       </PopoverTrigger>
       <PopoverContent
         aria-label={label}
+        sideOffset={12}
         collisionPadding={8}
         className='flex max-h-(--radix-popover-content-available-height) flex-col gap-3 overflow-y-auto'
       >

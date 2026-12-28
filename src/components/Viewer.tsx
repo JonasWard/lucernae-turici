@@ -29,6 +29,7 @@ interface IViewerProps {
   fitKey: string; // when this changes the camera moves until the whole lamp is visible
   top: number; // space to keep free
   bottom: number | string;
+  isCubeVisible: boolean;
   onPicture: (picture: string) => void; // small picture of the lamp, some time after it changed
   onResult: (isShown: boolean) => void; // false when there is no geometry for the lamp, then the last one stays visible
 }
@@ -92,7 +93,7 @@ const LampMesh: React.FC<ILampMeshProps> = ({ lamp, wireframe, isShadeVisible, p
   );
 };
 
-export const Viewer: React.FC<IViewerProps> = ({ lamp, wireframe, isShadeVisible, placeKey, fitKey, top, bottom, onResult, onPicture }) => {
+export const Viewer: React.FC<IViewerProps> = ({ lamp, wireframe, isShadeVisible, placeKey, fitKey, top, bottom, isCubeVisible, onResult, onPicture }) => {
   // while dragging the inputs stay responsive, the lamp follows as fast as it can
   const deferred = useDeferredValue(useMemo(() => ({ lamp, placeKey, fitKey }), [lamp, placeKey, fitKey]));
 
@@ -106,9 +107,11 @@ export const Viewer: React.FC<IViewerProps> = ({ lamp, wireframe, isShadeVisible
           <LampMesh {...deferred} wireframe={wireframe} isShadeVisible={isShadeVisible} onResult={onResult} onPicture={onPicture} />
         </Bounds>
         <OrbitControls makeDefault />
-        <GizmoHelper alignment='bottom-left' margin={[56, 56]}>
-          <GizmoViewcube font='bold 30px sans-serif' color='#ffffff' textColor='#222222' strokeColor='#888888' hoverColor='#d8d0f0' />
-        </GizmoHelper>
+        {isCubeVisible ? (
+          <GizmoHelper alignment='bottom-left' margin={[56, 56]}>
+            <GizmoViewcube font='bold 30px sans-serif' color='#ffffff' textColor='#222222' strokeColor='#888888' hoverColor='#d8d0f0' />
+          </GizmoHelper>
+        ) : null}
       </Canvas>
     </div>
   );

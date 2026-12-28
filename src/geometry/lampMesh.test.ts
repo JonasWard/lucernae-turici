@@ -127,6 +127,9 @@ test('all combinations of warp and twist have a volume, also the ones that used 
 });
 
 test('version 2 has no openings that are inside out or without a width', () => {
+  const fullArch = { ...lamp, version: 2, extrusion: { ...lamp.extrusion, radiusTop: 1 } } as Lamp;
+  expect(countProblems(createLampMesh(fullArch))).toEqual({ open: 0, shared: 0, degenerate: 0, invalid: 0 });
+
   const lowStories = { ...lamp, version: 2, footprint: { ...malculmius, circleDivisions: 20 }, heights: { ...lamp.heights, totalHeight: 50, storyCount: 20 } };
   expect(countProblems(createLampMesh(lowStories))).toEqual({ open: 0, shared: 0, degenerate: 0, invalid: 0 });
 });

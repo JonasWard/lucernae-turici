@@ -107,5 +107,9 @@ export const createLampMesh = (lamp: Lamp, divisions = 8): Triangle[] => {
     return triangles;
   };
 
-  return range(floors.length - 1).flatMap((story) => cells.flatMap((cell) => createCellStory(cell, story)));
+  // arches over the full height start in the corner of the opening, which gives triangles without a surface
+  const hasSurface = ([a, b, c]: Triangle) => ![sub(a, b), sub(b, c), sub(c, a)].some((side) => len(side) < 1e-6);
+  return range(floors.length - 1)
+    .flatMap((story) => cells.flatMap((cell) => createCellStory(cell, story)))
+    .filter(hasSurface);
 };

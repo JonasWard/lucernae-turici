@@ -2,7 +2,7 @@ import { PauseIcon, PlayIcon } from 'lucide-react';
 import React, { ReactNode, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
-import { getOffsets, getPositionForSlider, getSettings, getSliderForPosition, Loop, Place, Settings } from '../../explore/explore';
+import { getOffset, getPositionForSlider, getSettings, getSliderForPosition, Loop, Place, Settings } from '../../explore/explore';
 import { usePlay } from '../../hooks/usePlay';
 import { SliderWrapper } from './helpers/SliderWrapperComponent';
 
@@ -52,19 +52,8 @@ export const ExploreControls = <Name extends string>({ label, loop, place, setti
           </Button>
         ) : null}
       </div>
-      {isFineTuning ? (
-        <>
-          <SliderWrapper
-            label='Position'
-            unit='%'
-            min={0}
-            max={100}
-            step={0.1}
-            value={place.position}
-            // the settings stay what they are
-            onChange={(position) => onChange({ ...place, position, offsets: getOffsets(loop, position, settings) })}
-          />
-          {names.map((name) => (
+      {isFineTuning
+        ? names.map((name) => (
             <SliderWrapper
               key={name}
               label={settingLabels[name]}
@@ -72,11 +61,10 @@ export const ExploreControls = <Name extends string>({ label, loop, place, setti
               max={1}
               step={0.01}
               value={settings[name]}
-              onChange={(value) => onChange({ ...place, offsets: { ...place.offsets, [name]: getOffsets(loop, place.position, { ...settings, [name]: value })[name] } })}
+              onChange={(value) => onChange({ ...place, offsets: { ...place.offsets, [name]: getOffset(loop, name, place.position, value) } })}
             />
-          ))}
-        </>
-      ) : null}
+          ))
+        : null}
     </>
   );
 };

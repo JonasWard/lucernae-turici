@@ -17,7 +17,7 @@ export interface Place<Name extends string> {
   offsets: Settings<Name>;
 }
 
-export const clamp = (v: number, min = 0, max = 1) => Math.min(max, Math.max(min, v));
+const clamp = (v: number, min = 0, max = 1) => Math.min(max, Math.max(min, v));
 const modulus = (a: number, b: number) => ((a % b) + b) % b;
 
 /** Goes from 0 to 1 and back while u goes from 0 to 1 */
@@ -28,9 +28,9 @@ const getNames = <Name extends string>(loop: Loop<Name>) => Object.keys(loop.set
 export const getSettings = <Name extends string>(loop: Loop<Name>, { position, offsets }: Place<Name>): Settings<Name> =>
   Object.fromEntries(getNames(loop).map((name) => [name, clamp(loop.settings[name](position / 100) + offsets[name])])) as Settings<Name>;
 
-/** The offsets that are needed to have these settings at this position */
-export const getOffsets = <Name extends string>(loop: Loop<Name>, position: number, settings: Settings<Name>): Settings<Name> =>
-  Object.fromEntries(getNames(loop).map((name) => [name, Number((settings[name] - loop.settings[name](position / 100)).toFixed(2))])) as Settings<Name>;
+/** The offset that a setting needs to have this value at this position */
+export const getOffset = <Name extends string>(loop: Loop<Name>, name: Name, position: number, value: number): number =>
+  Number((value - loop.settings[name](position / 100)).toFixed(2));
 
 /** Slope that keeps the curve between its neighbours (Fritsch-Carlson), so it never overshoots a preset */
 const getSlope = (get: (i: number) => number, i: number) => {

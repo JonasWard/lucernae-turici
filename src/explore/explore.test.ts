@@ -3,7 +3,7 @@ import { createLampMesh, getVolume, Triangle } from '../geometry/lampMesh';
 import { createShadeMesh } from '../geometry/shadeMesh';
 import { getWarnings } from '../geometry/getWarnings';
 import { readLink, writeExploreLink, writeLink } from '../state/lampSchema';
-import { getOffsets, getPositionForSlider, getSettings, getSliderForPosition, Loop, Place } from './explore';
+import { getOffset, getPositionForSlider, getSettings, getSliderForPosition, Loop, Place } from './explore';
 import { Explore, getDefaultExplore, NO_LAMP_OFFSETS, NO_SHADE_OFFSETS } from './exploreLamp';
 import { lampLoops, shadeLoops } from './loops';
 
@@ -35,10 +35,9 @@ const isClosed = (triangles: Triangle[]) => {
     steps(200).forEach((v) => expect(getSliderForPosition(loop, getPositionForSlider(loop, v))).toBeCloseTo(v, 9));
   });
 
-  test(`loop ${i} keeps the settings when only the position changes`, () => {
-    const settings = getSettings(loop, place(20));
-    const moved = getSettings(loop, place(70, getOffsets(loop, 70, settings)));
-    Object.entries(settings).forEach(([name, v]) => expect(Math.abs(moved[name] - v)).toBeLessThan(0.006));
+  test(`loop ${i} gives a setting the value it was changed to`, () => {
+    const [name] = Object.keys(loop.settings);
+    expect(getSettings(loop, place(70, { [name]: getOffset(loop, name, 70, 0.4) }))[name]).toBeCloseTo(0.4, 2);
   });
 });
 

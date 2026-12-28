@@ -1,6 +1,7 @@
 import { createFootprint, getOutlines } from './footprints';
 import { Lamp } from './lamp';
 import { Triangle } from './lampMesh';
+import { createShadeRings } from './shadeMesh';
 import { createDeformation } from './shape';
 import { add, len, mean, mix, polar, range, sub, V } from './vector';
 
@@ -12,15 +13,17 @@ const getDistanceToSide = (p: V, a: V, b: V) => {
   return len(sub(e, d.map((x) => x * t)));
 };
 
-/** Plate below the lamp with the outline of the lamp and a round hole for the fitting */
+/** Plate below the lamp with the outline of the lamp, or of its shade, and a round hole for the fitting */
 export const createBaseMesh = (lamp: Lamp): Triangle[] => {
   const deform = createDeformation(lamp);
-  const outline = getOutlines(createFootprint(lamp).cells)[0].map((p) => deform(p, 0).slice(0, 2));
+  const foot = createShadeRings(lamp)?.(0).outside.map(([x, y]) => [x, y]);
+  const outline = foot ?? getOutlines(createFootprint(lamp).cells)[0].map((p) => deform(p, 0).slice(0, 2));
   const center = mean(outline);
   const sides = outline.map((p, i): [V, V] => [p, outline[(i + 1) % outline.length]]);
   const radius = Math.min(lamp.base.sideInnerRadius, ...sides.map(([a, b]) => getDistanceToSide(center, a, b) * 0.9));
 
-  const outer = sides.flatMap(([a, b]) => range(DIVISIONS).map((i) => mix(a, b, i / DIVISIONS)));
+  const divisions = foot ? 1 : DIVISIONS; // a shade already has a lot of points
+  const outer = sides.flatMap(([a, b]) => range(divisions).map((i) => mix(a, b, i / divisions)));
   // straight towards the center, with a bit of even spacing for the sides that point right at it
   const angles = outer.map((p) => Math.atan2(p[1] - center[1], p[0] - center[0]));
   const inner = angles.map((angle, i) => {

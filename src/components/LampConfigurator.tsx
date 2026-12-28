@@ -23,6 +23,7 @@ export const LampConfigurator: React.FC = () => {
   const [activeName, setActiveName] = useState<string>('');
   const [asSlider, setAsSlider] = useState<boolean>(true);
   const [wireframe, setWireframe] = useState<boolean>(false);
+  const [isShadeVisible, setIsShadeVisible] = useState<boolean>(true);
 
   const [isShown, setIsShown] = useState<boolean>(true);
   const [fitCount, setFitCount] = useState<number>(0);
@@ -39,7 +40,7 @@ export const LampConfigurator: React.FC = () => {
 
   return (
     <>
-      <Viewer lamp={lamp} wireframe={wireframe} placeKey={list.activeId} fitKey={`${fitCount}`} bottom={isSheetOpen ? SHEET_HEIGHT : 0} onResult={setIsShown} onPicture={list.setPicture} />
+      <Viewer lamp={lamp} wireframe={wireframe} isShadeVisible={isShadeVisible} placeKey={list.activeId} fitKey={`${fitCount}`} bottom={isSheetOpen ? SHEET_HEIGHT : 0} onResult={setIsShown} onPicture={list.setPicture} />
       <TopNavigation lamp={lamp} link={link} />
       {notices.length ? (
         <div
@@ -71,7 +72,7 @@ export const LampConfigurator: React.FC = () => {
         <Panel label='My lamps' icon={<FaRegLightbulb />} {...getOpenProps('lamps')}>
           <LampList key={list.activeId} {...list} />
         </Panel>
-        <ViewSettings {...getOpenProps('settings')} {...{ wireframe, setWireframe, asSlider, setAsSlider }}>
+        <ViewSettings {...getOpenProps('settings')} {...{ wireframe, setWireframe, isShadeVisible, setIsShadeVisible, asSlider, setAsSlider }}>
           {lamp.version === 1 ? (
             <Button variant='outline' size='sm' onClick={() => setLamp(upgradeLamp(lamp))}>
               Update lamp to improved shapes

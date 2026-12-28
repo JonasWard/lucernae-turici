@@ -59,7 +59,7 @@ const createAlphaSchema = (): DenseSchema => {
 
 const createShade = () => {
   const shape = () => [fixed('distance', 1, 20, 0.5, 5), fixed('smoothness', 0, 1, 0.05, 0.5), fixed('thickness', 0.4, 3, 0.1, 0.8)];
-  const [count, rows, depth] = [int('count', 3, 60, 12), int('rows', 1, 40, 8), fixed('depth', 0.5, 10, 0.5, 2)];
+  const [count, rows, depth] = [int('count', 3, 60, 12), int('rows', 1, 20, 8), fixed('depth', 0.5, 10, 0.5, 2)];
   return union('shade', 'type', {
     none: [],
     plain: shape(),

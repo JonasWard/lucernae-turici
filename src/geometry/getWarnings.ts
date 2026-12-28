@@ -20,7 +20,9 @@ export const getWarnings = (lamp: Lamp): string[] => {
   };
 
   const lowest = Math.min(...floors.slice(1).map((z, i) => z - floors[i]));
-  const width = Math.max(getWidth(0), getWidth(1));
+  const { shade } = lamp;
+  const shadeWidth = !shade || shade.type === 'none' ? 0 : shade.distance + shade.thickness;
+  const width = Math.max(getWidth(0), getWidth(1)) + 2 * shadeWidth;
   const height = floors[floors.length - 1] + lamp.base.sideHeight;
   return [
     ...(lowest < MINIMUM_STORY ? [`The lowest storey is only ${lowest.toFixed(1)} mm, too thin to print well.`] : []),

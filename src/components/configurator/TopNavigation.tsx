@@ -79,6 +79,14 @@ export const TopNavigation: React.FC<{ lamp: Lamp; link: string }> = ({ lamp, li
         <Button variant='outline' size='sm' onClick={() => downloadLamp(lamp, link, 'obj')}>
           Download OBJ
         </Button>
+        {lamp.shade && lamp.shade.type !== 'none' ? (
+          <>
+            <p className='text-sm text-muted-foreground'>The shade is a file of its own, so you can print it in another material.</p>
+            <Button variant='outline' size='sm' onClick={() => downloadLamp(lamp, link, 'stl', 'shade')}>
+              Download shade STL
+            </Button>
+          </>
+        ) : null}
       </MenuItem>
       <MenuItem label='Order' icon={<FaShoppingCart />}>
         <Order lamp={lamp} url={url} />

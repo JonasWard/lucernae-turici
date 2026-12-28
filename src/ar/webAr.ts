@@ -1,6 +1,6 @@
 import { DirectionalLight, HemisphereLight, Matrix4, Mesh, MeshBasicMaterial, PerspectiveCamera, RingGeometry, Scene, WebGLRenderer } from 'three';
 import { Lamp } from '../geometry/lamp';
-import { createArModel } from './arModel';
+import { createArModel, disposeModel } from './arModel';
 
 const createOverlay = (onClose: () => void) => {
   const overlay = document.createElement('div');
@@ -82,7 +82,8 @@ export const startWebAr = async (lamp: Lamp): Promise<void> => {
   } finally {
     renderer.setAnimationLoop(null);
     await session.end().catch(() => undefined); // already ended, unless something went wrong
-    [model, target].forEach((mesh) => mesh.geometry.dispose());
+    disposeModel(model);
+    target.geometry.dispose();
     renderer.dispose();
     overlay.remove();
   }

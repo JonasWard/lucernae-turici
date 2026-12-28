@@ -1,12 +1,12 @@
 import { USDZExporter } from 'three/examples/jsm/exporters/USDZExporter.js';
 import { Lamp } from '../geometry/lamp';
-import { createArModel } from './arModel';
+import { createArModel, disposeModel } from './arModel';
 
 /** File for the AR viewer of iPhones and iPads */
 export const createUsdz = async (lamp: Lamp): Promise<Blob> => {
   const model = createArModel(lamp);
   const data = await new USDZExporter().parseAsync(model, { quickLookCompatible: true });
-  model.geometry.dispose();
+  disposeModel(model);
   return new Blob([data as BlobPart], { type: 'model/vnd.usdz+zip' });
 };
 

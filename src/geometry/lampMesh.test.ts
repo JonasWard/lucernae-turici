@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
 import { parserObjects } from '../geometryGeneration/versions/parserObjects';
 import { parseUrlMethod } from '../urlAsState/objectmap/versionReading';
+import { createBaseMesh } from './baseMesh';
 import fixtures from './fixtures.json';
 import { getLampFrom } from './fromLegacyData';
 import { Lamp } from './lamp';
@@ -86,4 +87,15 @@ test.each<[string, Partial<Lamp>]>([
   const triangles = createLampMesh({ ...lamp, ...change });
   expect(countProblems(triangles)).toMatchObject({ open: 0, invalid: 0 });
   expect(measure(triangles)[1]).toBeGreaterThan(0);
+});
+
+test('bases are closed, not inside out and below the lamp', () => {
+  const broken = (fixtures as (string | number)[][])
+    .map(([link]) => {
+      const lamp = readLink(link as string);
+      const triangles = createBaseMesh(lamp);
+      return { link, ...countProblems(triangles), volume: measure(triangles)[1], maximum: Math.max(...triangles.flat().map((p) => p[2])) };
+    })
+    .filter(({ open, shared, degenerate, invalid, volume, maximum }) => open || shared || degenerate || invalid || volume <= 0 || maximum > 0);
+  expect(broken).toEqual([]);
 });

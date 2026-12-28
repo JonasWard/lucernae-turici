@@ -1,6 +1,7 @@
-import React, { ReactNode, useState } from 'react';
+import React, { lazy, ReactNode, Suspense, useState } from 'react';
 import { FaArrowLeft, FaDownload, FaShare, FaShoppingCart } from 'react-icons/fa';
-import { Link } from 'react-router-dom';
+import { TbAugmentedReality } from 'react-icons/tb';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Lamp } from '../../geometry/lamp';
@@ -8,8 +9,10 @@ import { downloadLamp } from '../lampGeometry';
 import { CopyButton } from './CopyButton';
 import { Order } from './Order';
 
-const MenuItem: React.FC<{ label: string; icon: ReactNode; children: ReactNode }> = ({ label, icon, children }) => {
-  const [open, setOpen] = useState<boolean>(false);
+const ArMenu = lazy(() => import('../../ar/ArMenu'));
+
+const MenuItem: React.FC<{ label: string; icon: ReactNode; children: ReactNode; isOpenAtStart?: boolean }> = ({ label, icon, children, isOpenAtStart = false }) => {
+  const [open, setOpen] = useState<boolean>(isOpenAtStart);
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
@@ -26,6 +29,7 @@ const MenuItem: React.FC<{ label: string; icon: ReactNode; children: ReactNode }
 };
 
 export const TopNavigation: React.FC<{ lamp: Lamp; link: string }> = ({ lamp, link }) => {
+  const [parameters] = useSearchParams();
   const url = `${window.location.href.split('#')[0]}#/configurator/${link}`;
 
   return (
@@ -43,6 +47,11 @@ export const TopNavigation: React.FC<{ lamp: Lamp; link: string }> = ({ lamp, li
             Share with…
           </Button>
         ) : null}
+      </MenuItem>
+      <MenuItem label='View in your room' icon={<TbAugmentedReality />} isOpenAtStart={parameters.has('ar')}>
+        <Suspense fallback={<p className='text-sm text-muted-foreground'>Loading…</p>}>
+          <ArMenu lamp={lamp} link={link} />
+        </Suspense>
       </MenuItem>
       <MenuItem label='Download' icon={<FaDownload />}>
         <p className='text-sm text-muted-foreground'>For 3D printing, in millimetres. Lamp and base are two separate parts in one file.</p>

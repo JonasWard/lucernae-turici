@@ -1,7 +1,8 @@
 import React from 'react';
-import { FaFacebook, FaInstagram, FaLink, FaLinkedin } from 'react-icons/fa';
+import { FaFacebook, FaInstagram, FaLinkedin } from 'react-icons/fa';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
+import jonasWard from './assets/jonasward.svg';
 import lamps from './assets/lamps.webp';
 import logo from './assets/logo.svg';
 
@@ -9,11 +10,13 @@ const LINKS = [
   { label: 'LinkedIn', icon: <FaLinkedin />, href: 'https://www.linkedin.com/in/wardjonas/' },
   { label: 'Instagram', icon: <FaInstagram />, href: 'https://www.instagram.com/hybridrationality/' },
   { label: 'Facebook', icon: <FaFacebook />, href: 'https://www.facebook.com/jonasward.vandenbulcke/' },
-  { label: 'Website', icon: <FaLink />, href: 'https://jonasward.eu/' },
 ];
 
 export const LandingPage: React.FC = () => (
-  <div className='flex min-h-full flex-col items-center gap-6 px-6 pt-10 pb-6 text-center'>
+  <div className='flex min-h-full flex-col items-center gap-6 px-6 pt-5 pb-6 text-center'>
+    <a href='https://jonasward.ch/' title='Website of Jonas Ward' className='self-start transition-opacity hover:opacity-70'>
+      <img src={jonasWard} alt='Jonas Ward' className='h-9 w-auto' />
+    </a>
     <h1 className='flex items-center gap-3 text-4xl font-bold'>
       <img src={logo} alt='' className='size-12' />
       Lucernae Turici

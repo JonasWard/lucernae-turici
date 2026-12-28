@@ -4,10 +4,8 @@
   "private": true,
   "type": "module",
   "dependencies": {
-    "@babylonjs/core": "^7.13.0",
-    "@babylonjs/gui": "^7.13.0",
-    "@babylonjs/loaders": "^7.13.0",
-    "babylonjs-serializers": "^7.13.0",
+    "@react-three/drei": "^9",
+    "@react-three/fiber": "^8",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "densing": "0.5.0",
@@ -20,6 +18,7 @@
     "react-icons": "^5.2.1",
     "react-router-dom": "6.23.1",
     "tailwind-merge": "^3.7.3",
+    "three": "^0.188.0",
     "typescript": "^5"
   },
   "devDependencies": {
@@ -27,6 +26,7 @@
     "@types/bun": "^1.5.0",
     "@types/react": "^18.2.0",
     "@types/react-dom": "^18.2.0",
+    "@types/three": "^0.188.0",
     "@vitejs/plugin-react": "^4.2.1",
     "tailwindcss": "^4.3.5",
     "tw-animate-css": "^1.5.0",

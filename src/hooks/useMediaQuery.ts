@@ -1,5 +1,7 @@
 import { useSyncExternalStore } from 'react';
 
+export const SMALL_SCREEN = '(max-width: 767px)';
+
 export const useMediaQuery = (query: string): boolean =>
   useSyncExternalStore(
     (onChange) => {

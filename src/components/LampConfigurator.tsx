@@ -1,37 +1,37 @@
-import { Scene } from '@babylonjs/core';
+import { MaximizeIcon } from 'lucide-react';
 import React, { useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
+import { SMALL_SCREEN, useMediaQuery } from '../hooks/useMediaQuery';
 import { useLampState } from '../hooks/useLampState';
 import { PANELS } from '../state/lampFields';
 import { getSchema } from '../state/lampSchema';
 import { DataSlider } from './configurator/DataSlider';
 import { Field } from './configurator/Field';
-import { Panel } from './configurator/Panel';
+import { Panel, SHEET_HEIGHT } from './configurator/Panel';
 import { TopNavigation } from './configurator/TopNavigation';
 import { UndoRedo } from './configurator/UndoRedo';
-import { CameraParameters, ViewCube, ViewCubePosition } from './configurator/ViewCube';
 import { ViewSettings } from './configurator/ViewSettings';
-import BabylonScene from './SceneRendering';
+import { Viewer } from './Viewer';
 import '../LandingPage.css';
 
 export const LampConfigurator: React.FC = () => {
   const { stateString } = useParams();
   const { lamp, link, isLinkBroken, setLamp, ...history } = useLampState(stateString);
-  const [scene, setScene] = useState<null | Scene>(null);
   const [activeName, setActiveName] = useState<string>('');
   const [asSlider, setAsSlider] = useState<boolean>(true);
   const [wireframe, setWireframe] = useState<boolean>(false);
-  const [lastCameraParameters, setLastCameraParameters] = useState<CameraParameters | undefined>();
+
+  const [fitCount, setFitCount] = useState<number>(0);
+  const isSmall = useMediaQuery(SMALL_SCREEN);
 
   const schema = getSchema(lamp.version);
-  const viewCubePosition = window.innerWidth < 600 ? ViewCubePosition.AllCorners : ViewCubePosition.LeftBottomCorner;
   const getOpenProps = (name: string) => ({ open: activeName === name, onOpenChange: (open: boolean) => setActiveName(open ? name : '') });
 
   return (
     <>
+      <Viewer lamp={lamp} wireframe={wireframe} placeKey={stateString ?? ''} fitKey={`${fitCount}`} bottom={isSmall && activeName && activeName !== 'share' && activeName !== 'order' ? SHEET_HEIGHT : 0} />
       <TopNavigation activeName={activeName} setActiveName={setActiveName} />
-      <BabylonScene lamp={lamp} wireframe={wireframe} lastCameraParameters={lastCameraParameters} scene={scene} setScene={setScene} />
       {isLinkBroken ? (
         <div role='status' className='absolute top-16 left-1/2 -translate-x-1/2 rounded-md border bg-background px-3 py-2 text-sm'>
           This link doesn't contain a valid lamp, so here is the standard one.
@@ -54,7 +54,7 @@ export const LampConfigurator: React.FC = () => {
             </Panel>
           );
         })}
-        <ViewSettings {...getOpenProps('settings')} {...{ wireframe, setWireframe, asSlider, setAsSlider, scene, link }}>
+        <ViewSettings {...getOpenProps('settings')} {...{ wireframe, setWireframe, asSlider, setAsSlider, lamp, link }}>
           {lamp.version === 1 ? (
             <Button variant='outline' size='sm' onClick={() => setLamp({ ...lamp, version: 2 })}>
               Update lamp to improved shapes
@@ -64,7 +64,9 @@ export const LampConfigurator: React.FC = () => {
       </div>
       <DataSlider version={lamp.version} setLamp={setLamp} />
       <UndoRedo {...history} />
-      <ViewCube size={20} viewCubePosition={viewCubePosition} onSideChange={setLastCameraParameters} />
+      <Button variant='outline' size='icon' className='absolute bottom-28 left-10' aria-label='Fit lamp in view' title='Fit lamp in view' onClick={() => setFitCount(fitCount + 1)}>
+        <MaximizeIcon />
+      </Button>
     </>
   );
 };

@@ -8,7 +8,7 @@ import { SMALL_SCREEN, useMediaQuery } from '../hooks/useMediaQuery';
 import { useLampState } from '../hooks/useLampState';
 import { PANELS } from '../state/lampFields';
 import { getSchema, upgradeLamp } from '../state/lampSchema';
-import { DataSlider } from './configurator/DataSlider';
+import { ExplorePanels } from './configurator/ExplorePanels';
 import { Field } from './configurator/Field';
 import { LampList } from './configurator/LampList';
 import { Panel, SHEET_HEIGHT } from './configurator/Panel';
@@ -19,8 +19,8 @@ import { Viewer } from './Viewer';
 
 export const LampConfigurator: React.FC = () => {
   const { stateString } = useParams();
-  const { lamp, link, isLinkBroken, setLamp, history, list } = useLampState(stateString);
-  const [activeName, setActiveName] = useState<string>('');
+  const { lamp, explore, link, isLinkBroken, setLamp, setExplore, setIsExploring, history, list } = useLampState(stateString);
+  const [activeName, setActiveName] = useState<string>(explore && !stateString ? 'exploreLamp' : '');
   const [asSlider, setAsSlider] = useState<boolean>(true);
   const [wireframe, setWireframe] = useState<boolean>(false);
   const [isShadeVisible, setIsShadeVisible] = useState<boolean>(true);
@@ -53,7 +53,15 @@ export const LampConfigurator: React.FC = () => {
         </div>
       ) : null}
       <div className='absolute top-12 right-3 flex flex-col gap-3 md:top-4'>
-        {PANELS.map(({ name, label, icon }) => {
+        <ViewSettings {...getOpenProps('settings')} {...{ wireframe, setWireframe, isShadeVisible, setIsShadeVisible, asSlider, setAsSlider, isExploring: Boolean(explore), setIsExploring }}>
+          {lamp.version === 1 ? (
+            <Button variant='outline' size='sm' onClick={() => setLamp(upgradeLamp(lamp))}>
+              Update lamp to improved shapes
+            </Button>
+          ) : null}
+        </ViewSettings>
+        {explore ? <ExplorePanels {...{ explore, setExplore, getOpenProps }} onRelease={fit} /> : null}
+        {(explore ? [] : PANELS).map(({ name, label, icon }) => {
           const field = schema.fields.find((f) => f.name === name);
           if (!field) return null;
           return (
@@ -72,17 +80,9 @@ export const LampConfigurator: React.FC = () => {
         <Panel label='My lamps' icon={<FaRegLightbulb />} {...getOpenProps('lamps')}>
           <LampList key={list.activeId} {...list} />
         </Panel>
-        <ViewSettings {...getOpenProps('settings')} {...{ wireframe, setWireframe, isShadeVisible, setIsShadeVisible, asSlider, setAsSlider }}>
-          {lamp.version === 1 ? (
-            <Button variant='outline' size='sm' onClick={() => setLamp(upgradeLamp(lamp))}>
-              Update lamp to improved shapes
-            </Button>
-          ) : null}
-        </ViewSettings>
       </div>
       {isSheetOpen ? null : (
         <>
-          <DataSlider version={lamp.version} setLamp={setLamp} onRelease={fit} />
           <UndoRedo {...history} />
           <Button variant='outline' size='icon' className='absolute bottom-28 left-9' aria-label='Fit lamp in view' title='Fit lamp in view' onClick={fit}>
             <MaximizeIcon />

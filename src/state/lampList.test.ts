@@ -1,6 +1,7 @@
+import { getDefaultExplore } from '../explore/exploreLamp';
 import { beforeEach, expect, test } from 'bun:test';
-import { changeLamp, createDefaultLamp, getLamps, openLink, redo, removeLamp, StoredLamp, storeLamp, undo } from './lampList';
-import { getDefaultLamp } from './lampSchema';
+import { changeLamp, createDefaultLamp, getLamps, getLastExplore, openLink, redo, removeLamp, StoredLamp, storeLamp, undo } from './lampList';
+import { getDefaultLamp, writeExploreLink, writeLink } from './lampSchema';
 
 let items: Record<string, string> = {};
 let maximumSize = Infinity;
@@ -18,7 +19,7 @@ beforeEach(() => {
 });
 
 const change = (lamp: StoredLamp, storyCount: number, isSameStep = false) =>
-  changeLamp(lamp, { ...getDefaultLamp(), heights: { ...getDefaultLamp().heights, storyCount } }, isSameStep);
+  changeLamp(lamp, writeLink({ ...getDefaultLamp(), heights: { ...getDefaultLamp().heights, storyCount } }), isSameStep);
 const createEdited = (time: number, ...counts: number[]) => ({ ...counts.reduce((lamp, count) => change(lamp, count), createDefaultLamp()), editedAt: time });
 
 test('every lamp keeps its own history', () => {
@@ -77,4 +78,11 @@ test('broken storage is ignored', () => {
   expect(getLamps()).toEqual([]);
   items = { lamps: '[null,{"present":"nonsense"}]' };
   expect(getLamps()).toEqual([]);
+});
+
+test('the explorer goes back to where it was', () => {
+  const explore = { ...getDefaultExplore(), lamp: { ...getDefaultExplore().lamp, position: 30 } };
+  const lamp = change(changeLamp(createDefaultLamp(), writeExploreLink(explore), false), 4);
+  expect(getLastExplore(lamp)).toEqual(explore);
+  expect(getLastExplore({ ...lamp, past: [] })).toEqual(getDefaultExplore());
 });

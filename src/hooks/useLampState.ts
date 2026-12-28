@@ -1,15 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { Explore } from '../explore/exploreLamp';
 import { Lamp } from '../geometry/lamp';
-import { changeLamp, createDefaultLamp, getLamps, isBroken, isUntouched, openLink, redo, removeLamp, StoredLamp, storeLamp, undo } from '../state/lampList';
-import { readLink, upgradeLamp } from '../state/lampSchema';
+import { changeLamp, createDefaultLamp, getLamps, getLastExplore, isBroken, isUntouched, openLink, redo, removeLamp, StoredLamp, storeLamp, undo } from '../state/lampList';
+import { readLink, upgradeLamp, writeExploreLink, writeLink } from '../state/lampSchema';
 
 /** The lamp that is being edited, together with its history. Keeps the url and the stored lamps up to date */
 export const useLampState = (link?: string) => {
   const [stored, setStored] = useState<StoredLamp>(() => openLink(link));
   const { id, past, present, future } = stored;
-  const lamp = useMemo(() => {
+  const { lamp, explore } = useMemo(() => {
     const current = readLink(present);
-    return current.version === 2 ? upgradeLamp(current) : current;
+    const { version } = current.lamp;
+    return version === 2 || version === 3 ? { lamp: upgradeLamp(current.lamp) } : current;
   }, [present]);
 
   // only changes when somebody opens another link, not when the url gets replaced below
@@ -39,20 +41,23 @@ export const useLampState = (link?: string) => {
     };
   }, []);
 
-  const setLamp = (newLamp: Lamp) => {
+  const setLink = (newLink: string) => {
     const isSameStep = gesture.current === changedGesture.current;
     changedGesture.current = gesture.current;
-    setStored((s) => {
-      const changed = changeLamp(s, newLamp, isSameStep);
-      return changed.present === s.present ? s : changed;
-    });
+    setStored((s) => (newLink === s.present ? s : changeLamp(s, newLink, isSameStep)));
   };
+  const setExplore = (newExplore: Explore) => setLink(writeExploreLink(newExplore));
 
   return {
     lamp,
+    /** only there when the lamp is described by its place on the loops of the explorer */
+    explore,
     link: present,
     isLinkBroken: isBroken(link) && !past.length,
-    setLamp,
+    setLamp: (newLamp: Lamp) => setLink(writeLink(newLamp)),
+    setExplore,
+    /** by hand continues with this lamp, the explorer goes back to where it was */
+    setIsExploring: (isExploring: boolean) => (isExploring ? setExplore(getLastExplore(stored)) : setLink(writeLink(lamp))),
     history: { undo: () => setStored(undo), redo: () => setStored(redo), canUndo: past.length > 0, canRedo: future.length > 0 },
     list: {
       activeId: id,

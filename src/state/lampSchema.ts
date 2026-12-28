@@ -1,5 +1,8 @@
 import { base64url, bool, densing, DenseField, DenseSchema, fixed, getDefaultData, int, object, schema, undensing, union } from 'densing';
+import { createExploredLamp, Explore, NO_LAMP_OFFSETS, NO_SHADE_OFFSETS } from '../explore/exploreLamp';
+import { lampLoops, shadeLoops } from '../explore/loops';
 import { Lamp } from '../geometry/lamp';
+import { fitToFields } from './fields';
 
 // The order and the ranges of the fields are the format of the links, changing any of these breaks all the existing links!
 
@@ -71,9 +74,9 @@ const createShade = () => {
 
 /**
  * Versions 1 and 2 only differ in how the shape gets calculated
- * @param isLatest - version 3, which also has smooth curves and a shade
+ * @param isLatest - version 3 and by hand in version 4, these also have smooth curves and a shade
  */
-const createBetaSchema = (isLatest: boolean): DenseSchema => {
+const createBetaFields = (isLatest: boolean): DenseField[] => {
   const createGrid = () => [
     fixed('size', 8, 120, 1, 20),
     int('xCount', 1, 16, 3),
@@ -91,7 +94,7 @@ const createBetaSchema = (isLatest: boolean): DenseSchema => {
       [bool('absolute')]
     );
 
-  return schema(
+  return [
     int('version', 0, 255, isLatest ? 3 : 1),
     union(
       'extrusion',
@@ -144,27 +147,66 @@ const createBetaSchema = (isLatest: boolean): DenseSchema => {
     ),
     object('base', fixed('sideHeight', 10, 100, 1, 20), fixed('sideInnerRadius', 0, 20, 0.1, 5)),
     object('preProcessing', createShapeMethod('warp'), createShapeMethod('twist'), ...(isLatest ? [bool('smooth')] : [])),
-    ...(isLatest ? [createShade()] : [])
-  );
+    ...(isLatest ? [createShade()] : []),
+  ];
 };
 
-const [alpha, beta, latest] = [createAlphaSchema(), createBetaSchema(false), createBetaSchema(true)];
+/** The fields of the panels, for version 4 these are the manual half of the link */
+const [alpha, beta, manual] = [createAlphaSchema(), schema(...createBetaFields(false)), schema(...createBetaFields(true))];
 
-export const getSchema = (version: number): DenseSchema => {
-  const schemas = [alpha, beta, beta, latest];
+const createPlace = (name: string, settings: string[]) =>
+  object(name, int('loop', 0, 63), fixed('position', 0, 100, 0.01), object('offsets', ...settings.map((setting) => fixed(setting, -1, 1, 0.01, 0))));
+
+/** Version 4 stores one of two descriptions: the places on the loops of the explorer, or all the values */
+const latest = schema(
+  int('version', 0, 255, 4),
+  union('source', 'type', {
+    explore: [createPlace('lamp', Object.keys(NO_LAMP_OFFSETS)), createPlace('shade', Object.keys(NO_SHADE_OFFSETS))],
+    manual: createBetaFields(true).slice(1),
+  })
+);
+
+const schemas = [alpha, beta, beta, manual, latest];
+
+const getLinkSchema = (version: number): DenseSchema => {
   if (!schemas[version]) throw new Error(`unknown version ${version}`);
   return schemas[version];
 };
 
+/** The fields to edit a lamp by hand */
+export const getSchema = (version: number): DenseSchema => (version === 4 ? manual : getLinkSchema(version));
+
 // the first 8 bits are the version
 const readVersion = (link: string) => base64url.indexOf(link[0]) * 4 + (base64url.indexOf(link[1]) >> 4);
 
-export const readLink = (link: string): Lamp => undensing(getSchema(readVersion(link)), link);
-export const writeLink = (lamp: Lamp): string => densing(getSchema(lamp.version), lamp);
-export const getDefaultLamp = (): Lamp => getDefaultData(latest);
+// rounded, because by hand you have to get the very same numbers
+const createLamp = (explore: Explore) => fitToFields(manual, manual.fields, { version: 4, ...createExploredLamp(explore) }) as Lamp;
 
-/** Version 2 lamps stay exactly the same in version 3, version 1 lamps get the improved shapes */
+/** @returns the lamp, and its place on the loops when that is what the link describes */
+export const readLink = (link: string): { lamp: Lamp; explore?: Explore } => {
+  const data = undensing(getLinkSchema(readVersion(link)), link);
+  if (data.version !== 4) return { lamp: data };
+  const { type, ...values } = data.source;
+  if (type === 'manual') return { lamp: { version: 4, ...values } };
+  if (!lampLoops[values.lamp.loop] || !shadeLoops[values.shade.loop]) throw new Error('unknown loop');
+  return { lamp: createLamp(values), explore: values };
+};
+
+export const writeLink = (lamp: Lamp): string => {
+  const { version, ...values } = lamp;
+  return densing(getLinkSchema(version), version === 4 ? { version, source: { type: 'manual', ...values } } : lamp);
+};
+
+export const writeExploreLink = ({ lamp, shade }: Explore): string => {
+  const source = { type: 'explore', lamp, shade };
+  const [, field] = latest.fields;
+  return densing(latest, { version: 4, source: fitToFields(latest, [field], { source }).source });
+};
+
+export const getDefaultLamp = (): Lamp => ({ ...getDefaultData(manual), version: 4 });
+
+/** Lamps of version 2 and 3 stay exactly the same, version 1 lamps get the improved shapes */
 export const upgradeLamp = (lamp: Lamp): Lamp => {
   const { preProcessing, shade } = getDefaultLamp();
-  return { ...lamp, version: 3, preProcessing: { ...preProcessing, ...lamp.preProcessing } as Lamp['preProcessing'], shade };
+  return { shade, ...lamp, version: 4, preProcessing: { ...preProcessing, ...lamp.preProcessing } as Lamp['preProcessing'] };
 };

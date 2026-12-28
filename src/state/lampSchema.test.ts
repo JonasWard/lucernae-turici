@@ -1,13 +1,18 @@
 import { expect, test } from 'bun:test';
-import { UnionField } from 'densing';
-import { Lamp } from '../geometry/lamp';
-import { morph, switchVariant, variantNamesOf } from './fields';
+import { DenseField, DenseSchema, ObjectField, UnionField } from 'densing';
+import { roundTo, switchVariant } from './fields';
 import { getDefaultLamp, getSchema, readLink, upgradeLamp, writeLink } from './lampSchema';
 import links from './links.json';
 
+/** The names of the variants of the union at a path like "heights.method" */
+const variantNamesOf = (schema: DenseSchema, path: string): string[] => {
+  const field = path.split('.').reduce<DenseField | DenseSchema | undefined>((parent, name) => (parent as ObjectField)?.fields.find((f) => f.name === name), schema);
+  return Object.keys((field as UnionField).variants);
+};
+
 test('existing links keep their values and stay the same', () => {
   (links as [string, ...number[]][]).forEach(([link, ...expected]) => {
-    const lamp = readLink(link);
+    const { lamp } = readLink(link);
     const getValues = (data: object, path = ''): number[] =>
       Object.entries(data).flatMap(([key, value]) => {
         if (typeof value === 'object') return getValues(value, path ? `${path}.${key}` : key);
@@ -22,7 +27,7 @@ test('existing links keep their values and stay the same', () => {
 });
 
 test('the default lamp fits in a link', () => {
-  expect(readLink(writeLink(getDefaultLamp()))).toEqual(getDefaultLamp());
+  expect(readLink(writeLink(getDefaultLamp())).lamp).toEqual(getDefaultLamp());
 });
 
 test.each(['', 'A', 'hello', '_w', 'AVlM8-n0I_PimApEUnXqFDJCfQAAAA'])('broken link "%s" is refused', (link) => {
@@ -36,13 +41,15 @@ test('switching to another type keeps the shared values', () => {
   expect(arc).toEqual({ type: 'arc', radiusTop: 0.6, insetTop: 0.1, insetBottom: 0.2, insetSides: 0.3 });
 });
 
-test('every step of the morph is a valid lamp', () => {
-  [0, 1, 2, 3].forEach((version) => {
-    for (let t = 0; t <= 1; t += 0.01) expect(() => writeLink(morph(getSchema(version), version, t) as Lamp)).not.toThrow();
-  });
+test('a version 2 lamp fits in a version 4 link', () => {
+  const lamp = { ...getDefaultLamp(), version: 2 };
+  expect(readLink(writeLink(upgradeLamp(readLink(writeLink(lamp)).lamp))).lamp).toEqual(getDefaultLamp());
 });
 
-test('a version 2 lamp fits in a version 3 link', () => {
-  const lamp = { ...getDefaultLamp(), version: 2 };
-  expect(readLink(writeLink(upgradeLamp(readLink(writeLink(lamp)))))).toEqual(getDefaultLamp());
-});
+test.each([
+  [5.5, 0.5],
+  [0.55, 0.05],
+  [0.3, 0.1],
+  [12.34, 0.01],
+  [7, 1],
+])('%d stays the same in steps of %d', (value, step) => expect(roundTo(value, step)).toBe(value));

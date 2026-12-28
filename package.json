@@ -9,7 +9,6 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "densing": "0.5.0",
-    "eslint": "^9.2.0",
     "gh-pages": "^6.1.1",
     "lucide-react": "^1.96.0",
     "radix-ui": "^1.10.1",
@@ -42,23 +41,5 @@
     "build": "vite build --mode production",
     "serve": "vite preview",
     "test": "bun test"
-  },
-  "eslintConfig": {
-    "extends": [
-      "react-app",
-      "react-app/jest"
-    ]
-  },
-  "browserslist": {
-    "production": [
-      ">0.2%",
-      "not dead",
-      "not op_mini all"
-    ],
-    "development": [
-      "last 1 chrome version",
-      "last 1 firefox version",
-      "last 1 safari version"
-    ]
   }
 }

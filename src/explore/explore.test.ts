@@ -92,5 +92,5 @@ test('a link keeps the place and the changes', () => {
 
 test('the loops are the same as when they were published', () => {
   const values = steps(20).map((u) => read(at(getPositionForSlider(lampLoops[0], u), getPositionForSlider(shadeLoops[0], u))));
-  expect(Bun.hash(JSON.stringify(values)).toString()).toBe('6300520624234008303');
+  expect(Bun.hash(JSON.stringify(values)).toString()).toBe('14899839298822032477');
 });

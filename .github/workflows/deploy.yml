@@ -1,0 +1,61 @@
+name: Test and deploy
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+      - run: bun install --frozen-lockfile
+      - run: bunx tsc --noEmit
+      - run: bun test
+      - run: bun run build
+      - uses: actions/upload-artifact@v4
+        if: github.ref == 'refs/heads/main'
+        with:
+          name: site
+          path: build
+          retention-days: 7
+
+  # the site is whatever is on the gh-pages branch
+  deploy:
+    needs: test
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pages: write
+    concurrency: deploy
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: gh-pages
+      - run: git rm -rq .
+      - uses: actions/download-artifact@v4
+        with:
+          name: site
+      - name: Push the new site
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add -A
+          if git diff --cached --quiet; then echo 'Nothing changed'; exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -qm "deploy ${GITHUB_SHA::7}"
+          git push origin gh-pages
+          # a push from a workflow doesn't always start the build of the site
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"

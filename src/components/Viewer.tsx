@@ -3,6 +3,7 @@ import { Canvas, RootState, useThree } from '@react-three/fiber';
 import React, { useDeferredValue, useEffect, useMemo, useRef } from 'react';
 import { BufferGeometry, MathUtils, PerspectiveCamera, Sphere, Vector3 } from 'three';
 import { Lamp } from '../geometry/lamp';
+import { HEADER_HEIGHT } from './configurator/TopNavigation';
 import { createViewGeometry } from './lampGeometry';
 
 const VIEW_DIRECTION = new Vector3(1, 0.7, 1).normalize();
@@ -96,7 +97,7 @@ export const Viewer: React.FC<IViewerProps> = ({ lamp, wireframe, isShadeVisible
   const deferred = useDeferredValue(useMemo(() => ({ lamp, placeKey, fitKey }), [lamp, placeKey, fitKey]));
 
   return (
-    <div className='fixed inset-0 touch-none' style={{ bottom }}>
+    <div className='fixed inset-0 touch-none' style={{ top: HEADER_HEIGHT, bottom }}>
       <Canvas frameloop='demand' camera={{ position: [250, 220, 250], fov: 35, near: 1, far: 20000 }}>
         <hemisphereLight args={['#ffffff', '#b9a9c9', 1.6]} />
         <directionalLight position={[200, 300, 100]} intensity={2} />

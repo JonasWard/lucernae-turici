@@ -19,7 +19,7 @@ export const PANELS: { name: string; label: string; icon: ReactNode }[] = [
   { name: 'footprint', label: 'Floor plan', icon: <GiFootprint /> },
   { name: 'heights', label: 'Storeys', icon: <CiLineHeight /> },
   { name: 'base', label: 'Base', icon: <GiColumnVase /> },
-  { name: 'preProcessing', label: 'Taper and twist', icon: <PiCubeFocusFill /> },
+  { name: 'preProcessing', label: 'Width and twist', icon: <PiCubeFocusFill /> },
 ];
 
 const FIELDS: Record<string, FieldInfo> = {
@@ -63,11 +63,13 @@ const FIELDS: Record<string, FieldInfo> = {
   sideHeight: { label: 'Base height', unit: 'mm' },
   sideInnerRadius: { label: 'Fitting hole radius', unit: 'mm' },
 
-  warp: { label: 'Taper' },
+  warp: { label: 'Width' },
   twist: { label: 'Twist' },
   absolute: { label: 'Add to full width' },
   angle: { label: 'Amount', unit: 'rad' },
   total: { label: 'Over a height of', unit: 'cm' },
+  'twist.max': { label: 'Largest angle', unit: 'rad' },
+  'twist.min': { label: 'Smallest angle', unit: 'rad' },
   max: { label: 'Wave maximum' },
   min: { label: 'Wave minimum' },
   period: { label: 'Wave length', unit: 'mm' },
@@ -88,15 +90,21 @@ const VARIANTS: Record<string, { label: string; icon: ReactNode }> = {
   malculmius: { label: 'Star', icon: <TbHexagonalPrism /> },
   'method.none': { label: 'All equal', icon: <PiStackPlusFill /> },
   none: { label: 'None', icon: <PiStackPlusFill /> },
+  'warp.incremental': { label: 'Regular wave', icon: <PiWaveSine /> },
+  'warp.sin': { label: 'Adjustable wave', icon: <PiWaveSine /> },
+  'twist.incremental': { label: 'Constant', icon: <TbSum /> },
+  'twist.sin': { label: 'Back and forth', icon: <PiWaveSine /> },
   incremental: { label: 'Growing', icon: <TbSum /> },
   sin: { label: 'Wave', icon: <PiWaveSine /> },
 };
 
 // these are part of the links, but don't do anything
-const HIDDEN = ['method.total', 'twist.absolute', 'footprint.bufferInside', 'footprint.bufferOutside'];
+const HIDDEN = ['method.total', 'twist.absolute'];
+const HIDDEN_BEFORE_VERSION_2 = ['bufferInside', 'bufferOutside'];
 
 const lookUp = <T,>(record: Record<string, T>, parent: string, name: string): T | undefined => record[`${parent}.${name}`] ?? record[name];
 
 export const getFieldInfo = (parent: string, name: string): FieldInfo => lookUp(FIELDS, parent, name) ?? { label: name };
 export const getVariantInfo = (parent: string, name: string) => lookUp(VARIANTS, parent, name) ?? { label: name, icon: null };
-export const isHidden = (parent: string, name: string, variant?: string) => variant !== 'cylinder' && HIDDEN.includes(`${parent}.${name}`);
+export const isHidden = (version: number, parent: string, name: string, variant?: string) =>
+  HIDDEN.includes(`${parent}.${name}`) || (version < 2 && variant !== 'cylinder' && HIDDEN_BEFORE_VERSION_2.includes(name));

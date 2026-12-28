@@ -13,16 +13,17 @@ interface IFieldProps {
   value: any;
   onChange: (value: any) => void;
   asSlider: boolean;
+  version: number;
   parent?: string;
 }
 
 /** Renders the input for a field of the schema, and for all the fields within it */
-export const Field: React.FC<IFieldProps> = ({ schema, field, value, onChange, asSlider, parent = '' }) => {
+export const Field: React.FC<IFieldProps> = ({ schema, field, value, onChange, asSlider, version, parent = '' }) => {
   const { label, unit, options } = getFieldInfo(parent, field.name);
 
   const renderFields = (fields: DenseField[], variant?: string) =>
     fields
-      .filter((f) => !isHidden(field.name, f.name, variant))
+      .filter((f) => !isHidden(version, field.name, f.name, variant))
       .map((f) => (
         <Field
           key={f.name}
@@ -31,6 +32,7 @@ export const Field: React.FC<IFieldProps> = ({ schema, field, value, onChange, a
           value={value[f.name]}
           onChange={(v) => onChange({ ...value, [f.name]: v })}
           asSlider={asSlider}
+          version={version}
           parent={field.name}
         />
       ));

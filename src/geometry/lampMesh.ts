@@ -34,7 +34,7 @@ const moveTowards = (from: V, to: V, part: number, minimum: number, maximumPart:
  */
 export const createLampMesh = (lamp: Lamp, divisions = 8): Triangle[] => {
   const { extrusion } = lamp;
-  const cells = createFootprint(lamp.footprint);
+  const { cells, rims } = createFootprint(lamp);
   const isOutside = createOutsideCheck(cells);
   const floors = getFloors(lamp.heights);
   const deform = createDeformation(lamp);
@@ -86,9 +86,8 @@ export const createLampMesh = (lamp: Lamp, divisions = 8): Triangle[] => {
     if (story === 0) triangles.push(...createCap([...low].reverse()));
     if (story === floors.length - 2) triangles.push(...createCap(high));
 
-    // the buffers of a cylinder only have an opening from the outside to the inside
     const outsides = range(n).filter((i) => isOutside(cell, i));
-    if (lamp.footprint.type === 'cylinder' && outsides.length === 1) {
+    if (rims.has(cell)) {
       const [i] = outsides;
       const [left, right] = [getHalfSide(i + 1, i), getHalfSide(i, i + 1)];
       const [leftOpening, rightOpening] = [createOpening(left), createOpening(right)];

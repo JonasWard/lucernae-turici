@@ -15,9 +15,10 @@ interface IViewSettingsProps {
   setAsSlider: (asSlider: boolean) => void;
   scene: Scene | null;
   link: string;
+  children?: React.ReactNode;
 }
 
-export const ViewSettings: React.FC<IViewSettingsProps> = ({ open, onOpenChange, wireframe, setWireframe, asSlider, setAsSlider, scene, link }) => (
+export const ViewSettings: React.FC<IViewSettingsProps> = ({ open, onOpenChange, wireframe, setWireframe, asSlider, setAsSlider, scene, link, children }) => (
   <Panel label='Settings' icon={<FaCog />} open={open} onOpenChange={onOpenChange}>
     <label className='flex cursor-pointer items-center gap-2 text-sm'>
       <Switch checked={wireframe} onCheckedChange={setWireframe} />
@@ -27,6 +28,7 @@ export const ViewSettings: React.FC<IViewSettingsProps> = ({ open, onOpenChange,
       <Switch checked={asSlider} onCheckedChange={setAsSlider} />
       Use sliders
     </label>
+    {children}
     {import.meta.env.DEV && scene ? (
       <>
         <Button variant='outline' size='sm' onClick={() => exportSTL(scene, link)}>

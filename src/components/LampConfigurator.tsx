@@ -1,6 +1,7 @@
 import { Scene } from '@babylonjs/core';
 import React, { useState } from 'react';
 import { useParams } from 'react-router-dom';
+import { Button } from '@/components/ui/button';
 import { useLampState } from '../hooks/useLampState';
 import { PANELS } from '../state/lampFields';
 import { getSchema } from '../state/lampSchema';
@@ -42,11 +43,24 @@ export const LampConfigurator: React.FC = () => {
           if (!field) return null;
           return (
             <Panel key={name} label={label} icon={icon} {...getOpenProps(name)}>
-              <Field schema={schema} field={field} value={lamp[name as keyof typeof lamp]} onChange={(value) => setLamp({ ...lamp, [name]: value })} asSlider={asSlider} />
+              <Field
+                schema={schema}
+                field={field}
+                value={lamp[name as keyof typeof lamp]}
+                onChange={(value) => setLamp({ ...lamp, [name]: value })}
+                asSlider={asSlider}
+                version={lamp.version}
+              />
             </Panel>
           );
         })}
-        <ViewSettings {...getOpenProps('settings')} {...{ wireframe, setWireframe, asSlider, setAsSlider, scene, link }} />
+        <ViewSettings {...getOpenProps('settings')} {...{ wireframe, setWireframe, asSlider, setAsSlider, scene, link }}>
+          {lamp.version === 1 ? (
+            <Button variant='outline' size='sm' onClick={() => setLamp({ ...lamp, version: 2 })}>
+              Update lamp to improved shapes
+            </Button>
+          ) : null}
+        </ViewSettings>
       </div>
       <DataSlider version={lamp.version} setLamp={setLamp} />
       <UndoRedo {...history} />

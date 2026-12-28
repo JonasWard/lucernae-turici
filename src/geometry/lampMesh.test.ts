@@ -130,3 +130,16 @@ test('version 2 has no openings that are inside out or without a width', () => {
   const lowStories = { ...lamp, version: 2, footprint: { ...malculmius, circleDivisions: 20 }, heights: { ...lamp.heights, totalHeight: 50, storyCount: 20 } };
   expect(countProblems(createLampMesh(lowStories))).toEqual({ open: 0, shared: 0, degenerate: 0, invalid: 0 });
 });
+
+const grids = (['squareGrid', 'triangleGrid', 'hexGrid'] as const).flatMap((type) =>
+  range(4).map((shellThickness) => ({ type, size: 20, xCount: 5, yCount: 3, shellThickness, bufferInside: 2, bufferOutside: 2 }))
+);
+
+test.each(grids)('rims of a $type with shell $shellThickness are closed', (footprint) => {
+  const create = (change: object) => createLampMesh({ ...lamp, version: 2, footprint: { ...footprint, ...change } }, 2);
+  const getVolume = (change: object) => measure(create(change))[1];
+  expect(countProblems(create({}))).toEqual({ open: 0, shared: 0, degenerate: 0, invalid: 0 });
+  expect(getVolume({ bufferOutside: 3 })).toBeGreaterThan(getVolume({}));
+  if (footprint.shellThickness === 1) expect(getVolume({ bufferInside: 3 })).toBeGreaterThan(getVolume({}));
+  [{ bufferInside: 10, bufferOutside: 10 }, { bufferInside: 0, bufferOutside: 0 }].forEach((change) => expect(countProblems(create(change)).open).toBe(0));
+});

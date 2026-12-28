@@ -10,6 +10,7 @@
     "babylonjs-serializers": "^7.13.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+    "densing": "0.5.0",
     "eslint": "^9.2.0",
     "gh-pages": "^6.1.1",
     "lucide-react": "^1.96.0",

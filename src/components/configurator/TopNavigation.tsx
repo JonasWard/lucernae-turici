@@ -1,70 +1,61 @@
-import React, { useEffect, useState } from 'react';
-import { FaArrowLeft, FaShare, FaShoppingCart } from 'react-icons/fa';
+import React, { ReactNode, useState } from 'react';
+import { FaArrowLeft, FaDownload, FaShare, FaShoppingCart } from 'react-icons/fa';
+import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Email } from '../Email';
-import { useNavigate } from 'react-router-dom';
+import { Lamp } from '../../geometry/lamp';
+import { downloadLamp } from '../lampGeometry';
+import { CopyButton } from './CopyButton';
+import { Order } from './Order';
 
-interface ITopNavigationProps {
-  activeName: string;
-  setActiveName: (name: string) => void;
-}
+const MenuItem: React.FC<{ label: string; icon: ReactNode; children: ReactNode }> = ({ label, icon, children }) => {
+  const [open, setOpen] = useState<boolean>(false);
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <Button variant='outline' size='sm' aria-label={label} title={label}>
+          {icon} <span className='hidden md:inline'>{label}</span>
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent aria-label={label} className='flex w-64 flex-col gap-2'>
+        <span className='text-sm font-semibold'>{label}</span>
+        {open ? children : null}
+      </PopoverContent>
+    </Popover>
+  );
+};
 
-const NAMED_KEY_NAME = 'user_name';
-const USER_PHONE_NUMBER = 'user_number';
-
-const getStoredInfo = () => [localStorage.getItem(NAMED_KEY_NAME), localStorage.getItem(USER_PHONE_NUMBER)];
-
-export const TopNavigation: React.FC<ITopNavigationProps> = ({ activeName, setActiveName }) => {
-  const [userName, setUserName] = useState(getStoredInfo()[0]);
-  const [userNumber, setUserNumber] = useState(getStoredInfo()[1]);
-
-  const navigate = useNavigate();
-
-  useEffect(() => {
-    if (userName) localStorage.setItem(NAMED_KEY_NAME, userName);
-    else localStorage.removeItem(NAMED_KEY_NAME);
-    if (userNumber) localStorage.setItem(USER_PHONE_NUMBER, userNumber);
-    else localStorage.removeItem(USER_PHONE_NUMBER);
-  }, [userName, userNumber]);
+export const TopNavigation: React.FC<{ lamp: Lamp; link: string }> = ({ lamp, link }) => {
+  const url = `${window.location.href.split('#')[0]}#/configurator/${link}`;
 
   return (
-    <div
-      style={{
-        position: 'absolute',
-        top: 20,
-        width: 190,
-        display: 'flex',
-        justifyContent: 'space-between',
-        left: 'calc(50vw - 95px)',
-        right: 'calc(50vw - 95px)',
-      }}
-    >
-      <Button variant='outline' size='sm' onClick={() => navigate('/')}>
-        <FaArrowLeft /> Back
+    <nav className='absolute top-3 left-1/2 flex -translate-x-1/2 gap-2'>
+      <Button asChild variant='outline' size='sm'>
+        <Link to='/'>
+          <FaArrowLeft /> Back
+        </Link>
       </Button>
-      <Popover open={activeName === 'share'} onOpenChange={(b: boolean) => (b ? setActiveName('share') : setActiveName(''))}>
-        <PopoverTrigger asChild>
-          <Button variant='outline' size='sm' aria-label='Share'>
-            <FaShare />
+      <MenuItem label='Share' icon={<FaShare />}>
+        <p className='text-sm text-muted-foreground'>The link contains the whole lamp.</p>
+        <CopyButton label='Copy link' text={url} />
+        {'share' in navigator ? (
+          <Button variant='outline' size='sm' onClick={() => navigator.share({ title: 'Lucernae Turici', url }).catch(() => undefined)}>
+            Share with…
           </Button>
-        </PopoverTrigger>
-        <PopoverContent className='w-auto text-sm font-semibold'>Share</PopoverContent>
-      </Popover>
-      <Popover open={activeName === 'order'} onOpenChange={(b: boolean) => (b ? setActiveName('order') : setActiveName(''))}>
-        <PopoverTrigger asChild>
-          <Button variant='outline' size='sm' aria-label='Order'>
-            <FaShoppingCart />
-          </Button>
-        </PopoverTrigger>
-        <PopoverContent className='flex w-60 flex-col gap-2'>
-          <span className='text-sm font-semibold'>Order</span>
-          <Input value={userName ?? ''} onChange={(e) => setUserName(e.target.value)} placeholder='Name' aria-label='Name' aria-invalid={!userName} />
-          <Input value={userNumber ?? ''} onChange={(e) => setUserNumber(e.target.value)} placeholder='Phone Number' aria-label='Phone Number' />
-          <Email name={userName ?? undefined} phoneNumber={userNumber ?? undefined} />
-        </PopoverContent>
-      </Popover>
-    </div>
+        ) : null}
+      </MenuItem>
+      <MenuItem label='Download' icon={<FaDownload />}>
+        <p className='text-sm text-muted-foreground'>For 3D printing, in millimetres. Lamp and base are two separate parts in one file.</p>
+        <Button size='sm' onClick={() => downloadLamp(lamp, link, 'stl')}>
+          Download STL
+        </Button>
+        <Button variant='outline' size='sm' onClick={() => downloadLamp(lamp, link, 'obj')}>
+          Download OBJ
+        </Button>
+      </MenuItem>
+      <MenuItem label='Order' icon={<FaShoppingCart />}>
+        <Order lamp={lamp} url={url} />
+      </MenuItem>
+    </nav>
   );
 };

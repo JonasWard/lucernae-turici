@@ -13,7 +13,6 @@ import { TopNavigation } from './configurator/TopNavigation';
 import { UndoRedo } from './configurator/UndoRedo';
 import { ViewSettings } from './configurator/ViewSettings';
 import { Viewer } from './Viewer';
-import '../LandingPage.css';
 
 export const LampConfigurator: React.FC = () => {
   const { stateString } = useParams();
@@ -23,15 +22,16 @@ export const LampConfigurator: React.FC = () => {
   const [wireframe, setWireframe] = useState<boolean>(false);
 
   const [fitCount, setFitCount] = useState<number>(0);
-  const isSmall = useMediaQuery(SMALL_SCREEN);
+  const fit = () => setFitCount((count) => count + 1);
+  const isSheetOpen = useMediaQuery(SMALL_SCREEN) && activeName !== '';
 
   const schema = getSchema(lamp.version);
   const getOpenProps = (name: string) => ({ open: activeName === name, onOpenChange: (open: boolean) => setActiveName(open ? name : '') });
 
   return (
     <>
-      <Viewer lamp={lamp} wireframe={wireframe} placeKey={stateString ?? ''} fitKey={`${fitCount}`} bottom={isSmall && activeName && activeName !== 'share' && activeName !== 'order' ? SHEET_HEIGHT : 0} />
-      <TopNavigation activeName={activeName} setActiveName={setActiveName} />
+      <Viewer lamp={lamp} wireframe={wireframe} placeKey={stateString ?? ''} fitKey={`${fitCount}`} bottom={isSheetOpen ? SHEET_HEIGHT : 0} />
+      <TopNavigation lamp={lamp} link={link} />
       {isLinkBroken ? (
         <div role='status' className='absolute top-16 left-1/2 -translate-x-1/2 rounded-md border bg-background px-3 py-2 text-sm'>
           This link doesn't contain a valid lamp, so here is the standard one.
@@ -54,7 +54,7 @@ export const LampConfigurator: React.FC = () => {
             </Panel>
           );
         })}
-        <ViewSettings {...getOpenProps('settings')} {...{ wireframe, setWireframe, asSlider, setAsSlider, lamp, link }}>
+        <ViewSettings {...getOpenProps('settings')} {...{ wireframe, setWireframe, asSlider, setAsSlider }}>
           {lamp.version === 1 ? (
             <Button variant='outline' size='sm' onClick={() => setLamp({ ...lamp, version: 2 })}>
               Update lamp to improved shapes
@@ -62,11 +62,15 @@ export const LampConfigurator: React.FC = () => {
           ) : null}
         </ViewSettings>
       </div>
-      <DataSlider version={lamp.version} setLamp={setLamp} />
-      <UndoRedo {...history} />
-      <Button variant='outline' size='icon' className='absolute bottom-28 left-10' aria-label='Fit lamp in view' title='Fit lamp in view' onClick={() => setFitCount(fitCount + 1)}>
-        <MaximizeIcon />
-      </Button>
+      {isSheetOpen ? null : (
+        <>
+          <DataSlider version={lamp.version} setLamp={setLamp} onRelease={fit} />
+          <UndoRedo {...history} />
+          <Button variant='outline' size='icon' className='absolute bottom-28 left-9' aria-label='Fit lamp in view' title='Fit lamp in view' onClick={fit}>
+            <MaximizeIcon />
+          </Button>
+        </>
+      )}
     </>
   );
 };

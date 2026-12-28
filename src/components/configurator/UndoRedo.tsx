@@ -25,7 +25,7 @@ export const UndoRedo: React.FC<IUndoRedoProps> = ({ undo, redo, canUndo, canRed
   }, []);
 
   return (
-    <div className='absolute bottom-3 left-1/2 flex -translate-x-1/2 gap-3'>
+    <div className='absolute right-3 bottom-3 flex gap-3 md:right-auto md:left-1/2 md:-translate-x-1/2'>
       <Button variant='outline' size='sm' onClick={undo} disabled={!canUndo}>
         Undo <FaUndo />
       </Button>

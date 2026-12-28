@@ -1,4 +1,4 @@
-import { BufferAttribute, BufferGeometry, Mesh } from 'three';
+import { Box3, BufferAttribute, BufferGeometry, Mesh, Vector3 } from 'three';
 import { OBJExporter } from 'three/examples/jsm/exporters/OBJExporter.js';
 import { STLExporter } from 'three/examples/jsm/exporters/STLExporter.js';
 import { createBaseMesh } from '../geometry/baseMesh';
@@ -11,6 +11,14 @@ export const createLampGeometry = (lamp: Lamp, divisions?: number): BufferGeomet
   const positions = new Float32Array([createLampMesh(lamp, divisions), createBaseMesh(lamp)].flat(3));
   geometry.setAttribute('position', new BufferAttribute(positions, 3));
   return geometry;
+};
+
+/** Width, depth and height including the base */
+export const getLampSize = (lamp: Lamp): string => {
+  const geometry = createLampGeometry(lamp);
+  geometry.computeBoundingBox();
+  const size = (geometry.boundingBox as Box3).getSize(new Vector3());
+  return `${size.toArray().map(Math.round).join(' × ')} mm`;
 };
 
 const EXPORT_DIVISIONS = 32;

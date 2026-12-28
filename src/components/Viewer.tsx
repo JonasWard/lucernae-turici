@@ -6,7 +6,7 @@ import { toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.j
 import { Lamp } from '../geometry/lamp';
 import { createLampGeometry } from './lampGeometry';
 
-const CREASE_ANGLE = Math.PI / 6;
+const CREASE_ANGLE = Math.PI / 9;
 
 const VIEW_DIRECTION = new Vector3(1, 0.7, 1).normalize();
 

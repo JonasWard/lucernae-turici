@@ -5,7 +5,7 @@ import { FaArchway, FaRegSquare, FaVectorSquare } from 'react-icons/fa';
 import { FaRegCircle } from 'react-icons/fa6';
 import { GiArabicDoor, GiBridge, GiColumnVase, GiFootprint, GiPoolTriangle } from 'react-icons/gi';
 import { PiCubeFocusFill, PiLampLight, PiRainbowLight, PiStackPlusFill, PiWaveSine } from 'react-icons/pi';
-import { TbCylinder, TbHexagonalPrism, TbHexagons, TbSum } from 'react-icons/tb';
+import { TbBlob, TbCylinder, TbHexagonalPrism, TbHexagons, TbSum } from 'react-icons/tb';
 
 /** How a field is shown, looked up by "parent.name" and then by "name" */
 interface FieldInfo {
@@ -21,6 +21,7 @@ export const PANELS: { name: string; label: string; icon: ReactNode }[] = [
   { name: 'base', label: 'Base', icon: <GiColumnVase /> },
   { name: 'shade', label: 'Shade', icon: <PiLampLight /> },
   { name: 'preProcessing', label: 'Width and twist', icon: <PiCubeFocusFill /> },
+  { name: 'smoothing', label: 'Smoothing', icon: <TbBlob /> },
 ];
 
 const FIELDS: Record<string, FieldInfo> = {
@@ -67,6 +68,9 @@ const FIELDS: Record<string, FieldInfo> = {
   warp: { label: 'Width' },
   twist: { label: 'Twist' },
   smooth: { label: 'Smooth curves between storeys' },
+  around: { label: 'Around (0 flat, 1 round)' },
+  up: { label: 'Up, needs width or twist' },
+  bulge: { label: 'Bulge of every storey' },
   absolute: { label: 'Add to full width' },
   angle: { label: 'Amount', unit: 'rad' },
   total: { label: 'Over a height of', unit: 'cm' },

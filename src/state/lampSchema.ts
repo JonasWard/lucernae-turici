@@ -74,9 +74,10 @@ const createShade = () => {
 
 /**
  * Versions 1 and 2 only differ in how the shape gets calculated
- * @param isLatest - version 3 and by hand in version 4, these also have smooth curves and a shade
+ * @param isLatest - version 3 and later, these also have a shade and smooth curves
+ * @param smooth - the field for the smooth curves within the width and twist, since version 5 smoothing is a group of its own
  */
-const createBetaFields = (isLatest: boolean): DenseField[] => {
+const createBetaFields = (isLatest: boolean, smooth: DenseField[] = isLatest ? [bool('smooth')] : []): DenseField[] => {
   const createGrid = () => [
     fixed('size', 8, 120, 1, 20),
     int('xCount', 1, 16, 3),
@@ -146,7 +147,7 @@ const createBetaFields = (isLatest: boolean): DenseField[] => {
       ])
     ),
     object('base', fixed('sideHeight', 10, 100, 1, 20), fixed('sideInnerRadius', 0, 20, 0.1, 5)),
-    object('preProcessing', createShapeMethod('warp'), createShapeMethod('twist'), ...(isLatest ? [bool('smooth')] : [])),
+    object('preProcessing', createShapeMethod('warp'), createShapeMethod('twist'), ...smooth),
     ...(isLatest ? [createShade()] : []),
   ];
 };
@@ -166,7 +167,14 @@ const latest = schema(
   })
 );
 
-const schemas = [alpha, beta, beta, manual, latest];
+/** Version 5 is only for lamps by hand, the explorer stays with version 4 */
+const smoothed = schema(
+  int('version', 0, 255, 5),
+  ...createBetaFields(true, []).slice(1),
+  object('smoothing', fixed('around', -1, 2, 0.05, 0), fixed('up', -1, 2, 0.05, 0), fixed('bulge', -1, 1, 0.05, 0))
+);
+
+const schemas = [alpha, beta, beta, manual, latest, smoothed];
 
 const getLinkSchema = (version: number): DenseSchema => {
   if (!schemas[version]) throw new Error(`unknown version ${version}`);
@@ -209,4 +217,11 @@ export const getDefaultLamp = (): Lamp => ({ ...getDefaultData(manual), version:
 export const upgradeLamp = (lamp: Lamp): Lamp => {
   const { preProcessing, shade } = getDefaultLamp();
   return { shade, ...lamp, version: 4, preProcessing: { ...preProcessing, ...lamp.preProcessing } as Lamp['preProcessing'] };
+};
+
+/** Gives a lamp the smoothing of version 5. Only walls that are twisted but not smooth can change a bit, where they have their minimum thickness */
+export const addSmoothing = (lamp: Lamp): Lamp => {
+  const { preProcessing, ...values } = upgradeLamp(lamp);
+  const { warp, twist, smooth } = preProcessing!;
+  return { ...values, version: 5, preProcessing: { warp, twist }, smoothing: { around: 0, up: smooth ? 1 : 0, bulge: 0 } };
 };

@@ -7,7 +7,7 @@ import { getWarnings } from '../geometry/getWarnings';
 import { SMALL_SCREEN, useMediaQuery } from '../hooks/useMediaQuery';
 import { useLampState } from '../hooks/useLampState';
 import { PANELS } from '../state/lampFields';
-import { getSchema, upgradeLamp } from '../state/lampSchema';
+import { addSmoothing, getSchema } from '../state/lampSchema';
 import { ExplorePanels } from './configurator/ExplorePanels';
 import { Field } from './configurator/Field';
 import { LampList } from './configurator/LampList';
@@ -55,9 +55,9 @@ export const LampConfigurator: React.FC = () => {
       ) : null}
       <div className='absolute top-12 right-3 flex flex-col gap-3 md:top-4'>
         <ViewSettings {...getOpenProps('settings')} {...{ wireframe, setWireframe, isShadeVisible, setIsShadeVisible, asSlider, setAsSlider, isExploring: Boolean(explore), setIsExploring }}>
-          {lamp.version === 1 ? (
-            <Button variant='outline' size='sm' onClick={() => setLamp(upgradeLamp(lamp))}>
-              Update lamp to improved shapes
+          {lamp.version > 0 && lamp.version < 5 && !explore ? (
+            <Button variant='outline' size='sm' onClick={() => setLamp(addSmoothing(lamp))}>
+              Update lamp to smoother shapes
             </Button>
           ) : null}
         </ViewSettings>

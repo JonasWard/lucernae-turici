@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Explore } from '../explore/exploreLamp';
 import { Lamp } from '../geometry/lamp';
 import { changeLamp, createDefaultLamp, getLamps, getLastExplore, isBroken, isUntouched, openLink, redo, removeLamp, StoredLamp, storeLamp, undo } from '../state/lampList';
-import { readLink, upgradeLamp, writeExploreLink, writeLink } from '../state/lampSchema';
+import { addSmoothing, readLink, upgradeLamp, writeExploreLink, writeLink } from '../state/lampSchema';
 
 /** The lamp that is being edited, together with its history. Keeps the url and the stored lamps up to date */
 export const useLampState = (link?: string) => {
@@ -57,7 +57,7 @@ export const useLampState = (link?: string) => {
     setLamp: (newLamp: Lamp) => setLink(writeLink(newLamp)),
     setExplore,
     /** by hand continues with this lamp, the explorer goes back to where it was */
-    setIsExploring: (isExploring: boolean) => (isExploring ? setExplore(getLastExplore(stored)) : setLink(writeLink(lamp))),
+    setIsExploring: (isExploring: boolean) => (isExploring ? setExplore(getLastExplore(stored)) : setLink(writeLink(addSmoothing(lamp)))),
     history: { undo: () => setStored(undo), redo: () => setStored(redo), canUndo: past.length > 0, canRedo: future.length > 0 },
     list: {
       activeId: id,

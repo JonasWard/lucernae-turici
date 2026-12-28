@@ -1,5 +1,6 @@
 import { MaximizeIcon } from 'lucide-react';
 import React, { useState } from 'react';
+import { FaRegLightbulb } from 'react-icons/fa';
 import { useParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { getWarnings } from '../geometry/getWarnings';
@@ -9,6 +10,7 @@ import { PANELS } from '../state/lampFields';
 import { getSchema } from '../state/lampSchema';
 import { DataSlider } from './configurator/DataSlider';
 import { Field } from './configurator/Field';
+import { LampList } from './configurator/LampList';
 import { Panel, SHEET_HEIGHT } from './configurator/Panel';
 import { TopNavigation } from './configurator/TopNavigation';
 import { UndoRedo } from './configurator/UndoRedo';
@@ -17,7 +19,7 @@ import { Viewer } from './Viewer';
 
 export const LampConfigurator: React.FC = () => {
   const { stateString } = useParams();
-  const { lamp, link, isLinkBroken, setLamp, ...history } = useLampState(stateString);
+  const { lamp, link, isLinkBroken, setLamp, history, list } = useLampState(stateString);
   const [activeName, setActiveName] = useState<string>('');
   const [asSlider, setAsSlider] = useState<boolean>(true);
   const [wireframe, setWireframe] = useState<boolean>(false);
@@ -37,7 +39,7 @@ export const LampConfigurator: React.FC = () => {
 
   return (
     <>
-      <Viewer lamp={lamp} wireframe={wireframe} placeKey={stateString ?? ''} fitKey={`${fitCount}`} bottom={isSheetOpen ? SHEET_HEIGHT : 0} onResult={setIsShown} />
+      <Viewer lamp={lamp} wireframe={wireframe} placeKey={list.activeId} fitKey={`${fitCount}`} bottom={isSheetOpen ? SHEET_HEIGHT : 0} onResult={setIsShown} onPicture={list.setPicture} />
       <TopNavigation lamp={lamp} link={link} />
       {notices.length ? (
         <div
@@ -66,6 +68,9 @@ export const LampConfigurator: React.FC = () => {
             </Panel>
           );
         })}
+        <Panel label='My lamps' icon={<FaRegLightbulb />} {...getOpenProps('lamps')}>
+          <LampList key={list.activeId} {...list} />
+        </Panel>
         <ViewSettings {...getOpenProps('settings')} {...{ wireframe, setWireframe, asSlider, setAsSlider }}>
           {lamp.version === 1 ? (
             <Button variant='outline' size='sm' onClick={() => setLamp({ ...lamp, version: 2 })}>

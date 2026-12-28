@@ -1,8 +1,8 @@
-import { createFootprint, getOutlines } from './footprints';
 import { Lamp, Shade } from './lamp';
 import type { Triangle } from './lampMesh';
-import { createDeformation, getFloors } from './shape';
-import { len, mix, polar, range, sub, V } from './vector';
+import { createAxis, getFloors } from './shape';
+import { BULGE, createSmoothOutline } from './smoothOutline';
+import { len, polar, range, sub, V } from './vector';
 
 const MINIMUM_SIDES = 180;
 const POINTS_PER_BUMP = 6;
@@ -89,17 +89,11 @@ export const createShadeRings = (lamp: Lamp, pointsPerBump = POINTS_PER_BUMP): (
 
   const floors = getFloors(lamp.heights);
   const sides = Math.max(MINIMUM_SIDES, shade.type === 'plain' ? 0 : shade.count * pointsPerBump);
-  const outline = getOutlines(createFootprint(lamp).cells)[0];
+  const storeyHeight = Math.max(...floors.slice(1).map((z, i) => z - floors[i]));
+  const outline = createSmoothOutline(lamp, Math.max(lamp.smoothing?.bulge ?? 0, 0) * BULGE * storeyHeight);
   const radii = getRadii(outline, sides);
-  const deform = createDeformation(lamp);
+  const getAxis = createAxis(lamp);
   const height = floors[floors.length - 1];
-
-  // the walls of a lamp that isn't smooth are straight between two floors, so the shade has to follow those
-  const getAxis = (z: number): V => {
-    if (lamp.preProcessing?.smooth) return deform([1, 0], z);
-    const i = Math.max(floors.findIndex((floor) => floor >= z) - 1, 0);
-    return mix(deform([1, 0], floors[i]), deform([1, 0], floors[i + 1]), (z - floors[i]) / (floors[i + 1] - floors[i]));
-  };
 
   return (z) => {
     const [x, y] = getAxis(z);

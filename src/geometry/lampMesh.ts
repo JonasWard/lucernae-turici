@@ -14,6 +14,13 @@ type Quad = { middleLow: V; middleHigh: V; cornerLow: V; cornerHigh: V };
 
 const fan = (polygon: V[]): Triangle[] => range(polygon.length - 2).map((i) => [polygon[0], polygon[i + 1], polygon[i + 2]]);
 
+// includes the middles of the sides, because that is where the openings of the stories get connected
+const createCap = (polygon: V[]): Triangle[] => {
+  const center = mean(polygon);
+  const outline = polygon.flatMap((p, i) => [p, mix(p, polygon[(i + 1) % polygon.length], 0.5)]);
+  return outline.map((p, i) => [center, p, outline[(i + 1) % outline.length]]);
+};
+
 const moveTowards = (from: V, to: V, part: number, minimum: number): V => {
   const direction = sub(to, from);
   const length = len(direction);
@@ -72,8 +79,8 @@ export const createLampMesh = (lamp: Lamp, divisions = 8): Triangle[] => {
     };
 
     const triangles: Triangle[] = [];
-    if (story === 0) triangles.push(...fan([...low].reverse()));
-    if (story === floors.length - 2) triangles.push(...fan(high));
+    if (story === 0) triangles.push(...createCap([...low].reverse()));
+    if (story === floors.length - 2) triangles.push(...createCap(high));
 
     // the buffers of a cylinder only have an opening from the outside to the inside
     const outsides = range(n).filter((i) => isOutside(cell, i));

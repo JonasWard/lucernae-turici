@@ -3,12 +3,10 @@ import { useParams } from 'react-router-dom';
 import { DisplayType, SemanticsRenderObject } from './configurator/semantics/SemanticsRenderObject';
 import { getDefaultObject, updateDataEntry } from '../urlAsState/objectmap/versionUpdate';
 import { parserObjects } from '../geometryGeneration/versions/parserObjects';
-import { getValueObjectFrom, globalDataAttributeMapper } from '../geometryGeneration/versions/globalDataAttributeMapper';
+import { getLampFrom } from '../geometry/fromLegacyData';
 import { SemanticlyNestedDataEntry } from '../urlAsState/types/semanticlyNestedDataEntry';
 import { DataEntry } from '../urlAsState/types/dataEntry';
 import BabylonScene from './SceneRendering';
-import { GeometryBaseData } from '../geometryGeneration/baseGeometry';
-import { RenderMethod } from '../geometryGeneration/geometryEntry';
 import { UndoRedo } from './configurator/semantics/UndoRedo';
 import { ViewSettings } from './configurator/ViewSettings';
 import { CameraParameters, ViewCube, ViewCubePosition } from './configurator/ViewCube';
@@ -16,7 +14,7 @@ import { TopNavigation } from './configurator/TopNavigation';
 import '../LandingPage.css';
 import { getURLForData, parseUrlMethod } from '../urlAsState/objectmap/versionReading';
 import { Scene } from '@babylonjs/core';
-import { getHeights } from '../geometryGeneration/geometry';
+import { getFloors } from '../geometry/shape';
 import { DataSlider } from './configurator/DataSlider';
 
 const displayTypeMap = {
@@ -49,7 +47,7 @@ export const LampConfigurator: React.FC = () => {
   const [sliderInput, setSliderInput] = useState<boolean>(true);
   const [rerender, setRerender] = useState<boolean>(false);
   const [lastURLFromData, setLastURLFromData] = useState<string>('');
-  const [renderMethod, setRenderMethod] = useState<RenderMethod>(RenderMethod.NORMAL);
+  const [wireframe, setWireframe] = useState<boolean>(false);
   const [activeName, setActiveName] = useState<string>('');
   const [lastCameraParameters, setLastCameraParameters] = useState<CameraParameters | undefined>();
 
@@ -84,10 +82,10 @@ export const LampConfigurator: React.FC = () => {
       <TopNavigation activeName={activeName} setActiveName={setActiveName} />
       <BabylonScene
         setActiveName={setActiveName}
-        gBD={getValueObjectFrom(data, globalDataAttributeMapper) as unknown as GeometryBaseData}
+        lamp={getLampFrom(data)}
         rerender={rerender}
         completedRerender={() => setRerender(false)}
-        renderMethod={renderMethod}
+        wireframe={wireframe}
         lastCameraParameters={lastCameraParameters}
         scene={scene}
         setScene={setScene}
@@ -108,11 +106,11 @@ export const LampConfigurator: React.FC = () => {
         <ViewSettings
           activeName={activeName}
           setActiveName={setActiveName}
-          renderMethod={renderMethod}
+          wireframe={wireframe}
           setRerender={setRerender}
           sliderInput={sliderInput}
           setSliderInput={setSliderInput}
-          setRenderMethod={setRenderMethod}
+          setWireframe={setWireframe}
           displayTypeMap={displayTypeMap}
           disabled={commingSoon}
           scene={scene}
@@ -124,9 +122,7 @@ export const LampConfigurator: React.FC = () => {
       {import.meta.env.DEV ? (
         <div style={{ position: 'absolute', left: 150, bottom: 20 }}>
           height:
-          {getHeights((getValueObjectFrom(data, globalDataAttributeMapper) as unknown as GeometryBaseData).heights)
-            .sort((a, b) => b - a)[0]
-            .toFixed(3)}
+          {getFloors(getLampFrom(data).heights).pop()?.toFixed(3)}
           mm
         </div>
       ) : null}

@@ -1,20 +1,24 @@
 /* eslint-disable */
 import React, { useEffect, useState } from 'react';
-import { ArcRotateCamera, Vector3, HemisphericLight, Color4, Mesh, PointLight, Scene, TransformNode } from '@babylonjs/core';
+import { ArcRotateCamera, Vector3, HemisphericLight, Color4, PointLight, Scene } from '@babylonjs/core';
 import './SceneRendering.css';
-import '@babylonjs/loaders/glTF';
 import SceneComponent from './configurator/SceneComponent';
-import { GeometryBaseData, getHeightAndRadius } from '../geometryGeneration/baseGeometry';
-import { AddLampGeometryToScene, RenderMethod } from '../geometryGeneration/geometryEntry';
+import { Lamp } from '../geometry/lamp';
+import { getFloors } from '../geometry/shape';
+import { renderLamp } from './renderLamp';
 import { CameraParameters } from './configurator/ViewCube';
 /* eslint-disable */
 
-// import model from "./assets/model2/scene.gltf";
+const getHeightAndRadius = (lamp: Lamp): [number, number] => {
+  const height = getFloors(lamp.heights).pop() as number;
+  return [height * 0.5, height * 2.5];
+};
+
 export const BABYLON_CANVAS_ID = 'my-canvas';
 
 type IAppProps = {
-  gBD: GeometryBaseData;
-  renderMethod?: RenderMethod;
+  lamp: Lamp;
+  wireframe: boolean;
   rerender: boolean;
   completedRerender: () => void;
   setActiveName: (s: string) => void;
@@ -23,15 +27,14 @@ type IAppProps = {
   setScene: (scene: Scene) => void;
 };
 
-const App: React.FC<IAppProps> = ({ gBD, rerender, completedRerender, renderMethod, setActiveName, lastCameraParameters, scene, setScene }) => {
-  const [mesh, setMesh] = useState<null | Mesh | TransformNode>(null);
+const App: React.FC<IAppProps> = ({ lamp, rerender, completedRerender, wireframe, setActiveName, lastCameraParameters, scene, setScene }) => {
   const [camera, setCamera] = useState<null | ArcRotateCamera>(null);
 
-  const updateGeometry = (gBD: GeometryBaseData, mesh: Mesh | TransformNode | null, renderMethod?: RenderMethod) => {
+  const updateGeometry = () => {
     if (!scene?.isReady()) return;
 
     try {
-      setMesh(AddLampGeometryToScene(gBD, scene, renderMethod));
+      renderLamp(lamp, scene, wireframe);
     } catch (e) {
       console.error(e);
     }
@@ -42,7 +45,7 @@ const App: React.FC<IAppProps> = ({ gBD, rerender, completedRerender, renderMeth
   const onClickWindowClearActiveName = () => (window.innerWidth < 800 || window.innerHeight < 800) && setActiveName('');
 
   const onSceneReady = (scene: any) => {
-    const [targetHeight, radius] = getHeightAndRadius(gBD);
+    const [targetHeight, radius] = getHeightAndRadius(lamp);
 
     const camera = new ArcRotateCamera('camera1', 1, 1, radius, new Vector3(0, targetHeight, 0), scene);
     camera.lowerRadiusLimit = 0.6;
@@ -71,12 +74,12 @@ const App: React.FC<IAppProps> = ({ gBD, rerender, completedRerender, renderMeth
 
     setScene(scene);
 
-    updateGeometry(gBD, mesh, renderMethod);
+    updateGeometry();
   };
 
   useEffect(() => {
     if (camera && lastCameraParameters) {
-      const [targetHeight, radius] = getHeightAndRadius(gBD);
+      const [targetHeight, radius] = getHeightAndRadius(lamp);
 
       camera.alpha = lastCameraParameters.alfa;
       camera.beta = lastCameraParameters.beta;
@@ -88,8 +91,8 @@ const App: React.FC<IAppProps> = ({ gBD, rerender, completedRerender, renderMeth
   const onRender = (scene: Scene) => {};
 
   useEffect(() => {
-    if (rerender) updateGeometry(gBD, mesh, renderMethod);
-  }, [rerender, gBD, mesh, renderMethod]);
+    if (rerender) updateGeometry();
+  }, [rerender, lamp, wireframe]);
 
   return (
     <SceneComponent

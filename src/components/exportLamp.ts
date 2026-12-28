@@ -1,6 +1,6 @@
 import { Scene } from '@babylonjs/core';
 import { OBJExport, STLExport } from 'babylonjs-serializers';
-import { LAMP_MESH } from '../geometryEntry';
+import { LAMP_MESH } from './renderLamp';
 
 export const exportOBJ = (scene: Scene, fileName = 'lamp-geometry') => {
   const mesh = scene.getMeshByName(LAMP_MESH);

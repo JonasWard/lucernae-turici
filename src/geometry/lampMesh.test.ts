@@ -3,6 +3,7 @@ import { parserObjects } from '../geometryGeneration/versions/parserObjects';
 import { parseUrlMethod } from '../urlAsState/objectmap/versionReading';
 import fixtures from './fixtures.json';
 import { getLampFrom } from './fromLegacyData';
+import { Lamp } from './lamp';
 import { createLampMesh, Triangle } from './lampMesh';
 import { len, sub } from './vector';
 
@@ -61,4 +62,28 @@ test('lamps are closed', () => {
     .map(([link]) => ({ link, ...countProblems(createLampMesh(readLink(link as string), 2)) }))
     .filter(({ open, invalid }) => open || invalid);
   expect(broken).toEqual([]);
+});
+
+const lamp: Lamp = {
+  version: 1,
+  extrusion: { type: 'arc', radiusTop: 0.35, insetTop: 0.25, insetBottom: 0.25, insetSides: 0.25 },
+  footprint: { type: 'square', size: 50 },
+  heights: { totalHeight: 150, storyCount: 5, method: { type: 'none' } },
+  base: { sideHeight: 20, sideInnerRadius: 5 },
+};
+const cylinder = { type: 'cylinder', bufferInside: 2, radius0: 12, radius1: 12, radius2: 12, bufferOutside: 2, segments: 8 } as const;
+const malculmius = { type: 'malculmius', circleRadius: 35, circleDivisions: 5, angleSplit: 0.5, offsetA: 0, offsetB: 0, innerRadius: 5 } as const;
+
+test.each<[string, Partial<Lamp>]>([
+  ['cylinder without buffers', { footprint: { ...cylinder, bufferInside: 0, bufferOutside: 0 } }],
+  ['cylinder with only a core', { footprint: { ...cylinder, bufferInside: 0, radius1: 0, radius2: 0 } }],
+  ['cylinder with a buffer larger than its core', { footprint: { ...cylinder, radius0: 8, bufferInside: 10 } }],
+  ['malculmius with inner radius above outer', { footprint: { ...malculmius, innerRadius: 40, circleRadius: 10 } }],
+  ['malculmius pushed in past its inner side', { footprint: { ...malculmius, circleRadius: 10, offsetA: -20, offsetB: -20 } }],
+  ['sin heights without amplitude', { heights: { ...lamp.heights, method: { type: 'sin', min: 0, max: 0, period: 1, phaseShift: 0 } } }],
+  ['sin heights with a vanishing story', { heights: { ...lamp.heights, method: { type: 'sin', min: 0, max: 1, period: 0, phaseShift: 270 } } }],
+])('%s is closed and not inside out', (_, change) => {
+  const triangles = createLampMesh({ ...lamp, ...change });
+  expect(countProblems(triangles)).toMatchObject({ open: 0, invalid: 0 });
+  expect(measure(triangles)[1]).toBeGreaterThan(0);
 });

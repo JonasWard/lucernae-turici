@@ -14,8 +14,11 @@ const getStoryHeight = (method: Method, i: number, base: number): number => {
 
 /** The heights of all the floors, starting from 0 */
 export const getFloors = ({ storyCount, method, totalHeight, baseHeight }: Heights): number[] => {
+  const heights = range(storyCount).map((i) => getStoryHeight(method, i, baseHeight ?? 1));
+  // no story can disappear, when all of them would they become equal
+  const minimum = Math.max(...heights) * 1e-3 || 1;
   const floors = [0];
-  range(storyCount).forEach((i) => floors.push(floors[i] + getStoryHeight(method, i, baseHeight ?? 1)));
+  heights.forEach((height, i) => floors.push(floors[i] + Math.max(height, minimum)));
   if (totalHeight === undefined) return floors;
   return floors.map((z) => (z * totalHeight) / floors[storyCount]);
 };

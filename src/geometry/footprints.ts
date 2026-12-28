@@ -62,22 +62,26 @@ const createGrid = ({ type, size, xCount, yCount, shellThickness }: Grid): Cell[
 };
 
 const createCylinder = ({ radius0, radius1, radius2, bufferInside, bufferOutside, segments }: Cylinder): Cell[] => {
-  const radii = [radius0 - bufferInside, radius0];
+  const radii = bufferInside >= 0.1 ? [Math.max(radius0 - bufferInside, 1), radius0] : [radius0];
   [radius1, radius2].filter((r) => r >= 1).forEach((r) => radii.push(radii[radii.length - 1] + r));
-  if (radius2 >= 0.1) radii.push(radii[radii.length - 1] + bufferOutside);
+  if (radius2 >= 0.1 && bufferOutside >= 0.1) radii.push(radii[radii.length - 1] + bufferOutside);
+  if (radii.length === 1) radii.unshift(1); // without any other ring the core becomes the lamp
 
   const at = (i: number, j: number) => polar(radii[j], (Math.PI * 2 * (i % segments)) / segments);
   return range(segments).flatMap((i) => range(radii.length - 1).map((j) => [at(i, j + 1), at(i + 1, j + 1), at(i + 1, j), at(i, j)]));
 };
 
-const createMalculmius = ({ circleRadius, circleDivisions, angleSplit, offsetA, offsetB, innerRadius }: Malculmius): Cell[] => {
+const createMalculmius = ({ circleRadius, circleDivisions, angleSplit, offsetA, offsetB, ...footprint }: Malculmius): Cell[] => {
+  const innerRadius = Math.min(footprint.innerRadius, circleRadius - 0.5);
+
   // every division is split into two sectors, of which the middle of the outer side is pushed out (or in)
   const createSector = (from: number, to: number, offset: number): Cell[] => {
     const [a, b] = [from, to].map((t) => (Math.PI * 2 * t) / circleDivisions);
     const [inA, inB, outA, outB] = [polar(innerRadius, a), polar(innerRadius, b), polar(circleRadius, a), polar(circleRadius, b)];
     if (Math.abs(offset) < 0.01) return [[inB, inA, outA, outB]];
 
-    const middle = polar(len(mix(outA, outB, 0.5)) + offset, (a + b) / 2);
+    // stays outside of the inner side
+    const middle = polar(Math.max(len(mix(outA, outB, 0.5)) + offset, len(mix(inA, inB, 0.5)) + 1), (a + b) / 2);
     if (offset > 0) return [[inB, inA, outA, middle, outB]];
     return [
       [inB, inA, middle],

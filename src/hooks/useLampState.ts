@@ -28,12 +28,14 @@ const readStack = (key: string): string[] => {
   }
 };
 
-// the stored history only belongs to the lamp that was edited last, a link to any other lamp starts with an empty one
+// the stored history only belongs to the lamp that was edited last, a link that isn't part of it starts with an empty one
 const openLink = (link?: string): History => {
   const last = localStorage.getItem(PRESENT);
   const present = isLink(link) ? link : isLink(last) && !link ? last : writeLink(getDefaultLamp());
-  if (present !== last) return { past: [], present, future: [] };
-  return { past: readStack(PAST), present, future: readStack(FUTURE) };
+  const steps = isLink(last) ? [...readStack(PAST), last, ...readStack(FUTURE).reverse()] : [];
+  const index = present === last ? readStack(PAST).length : steps.lastIndexOf(present);
+  if (index < 0) return { past: [], present, future: [] };
+  return { past: steps.slice(0, index), present, future: steps.slice(index + 1).reverse() };
 };
 
 /** The lamp that is being edited, together with its history. Keeps the url and the local storage up to date */
@@ -47,14 +49,13 @@ export const useLampState = (link?: string) => {
     if (link && link !== present) setHistory(openLink(link));
   }, [link]);
 
-  // waits for a pause, because browsers limit how often the url can change
   useEffect(() => {
-    const timeout = setTimeout(() => {
-      window.history.replaceState(null, '', `#/configurator/${present}`);
-      localStorage.setItem(PAST, JSON.stringify(past));
-      localStorage.setItem(PRESENT, present);
-      localStorage.setItem(FUTURE, JSON.stringify(future));
-    }, 150);
+    localStorage.setItem(PAST, JSON.stringify(past));
+    localStorage.setItem(PRESENT, present);
+    localStorage.setItem(FUTURE, JSON.stringify(future));
+
+    // waits for a pause, because browsers limit how often the url can change
+    const timeout = setTimeout(() => window.history.replaceState(null, '', `#/configurator/${present}`), 150);
     return () => clearTimeout(timeout);
   }, [history]);
 

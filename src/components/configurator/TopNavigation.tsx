@@ -9,6 +9,7 @@ import { getShareTargets, getShareUrl } from '../../state/shareLink';
 import { downloadLamp } from '../lampGeometry';
 import { CopyButton } from './CopyButton';
 import { Order } from './Order';
+import { Panel } from './Panel';
 
 const ArMenu = lazy(() => import('../../ar/ArMenu'));
 
@@ -20,7 +21,9 @@ const SHARE_ICONS: Record<string, ReactNode> = {
   'E-mail': <FaEnvelope />,
 };
 
-const MenuItem: React.FC<{ label: string; icon: ReactNode; children: ReactNode; isOpenAtStart?: boolean }> = ({ label, icon, children, isOpenAtStart = false }) => {
+export const HEADER_HEIGHT = 56;
+
+export const MenuItem: React.FC<{ label: string; icon: ReactNode; children: ReactNode; isOpenAtStart?: boolean }> = ({ label, icon, children, isOpenAtStart = false }) => {
   const [open, setOpen] = useState<boolean>(isOpenAtStart);
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -29,7 +32,7 @@ const MenuItem: React.FC<{ label: string; icon: ReactNode; children: ReactNode; 
           {icon} <span className='hidden md:inline'>{label}</span>
         </Button>
       </PopoverTrigger>
-      <PopoverContent aria-label={label} className='flex w-64 flex-col gap-2'>
+      <PopoverContent aria-label={label} className='flex max-h-(--radix-popover-content-available-height) flex-col gap-3 overflow-y-auto'>
         <span className='text-sm font-semibold'>{label}</span>
         {open ? children : null}
       </PopoverContent>
@@ -37,20 +40,20 @@ const MenuItem: React.FC<{ label: string; icon: ReactNode; children: ReactNode; 
   );
 };
 
-export const TopNavigation: React.FC<{ lamp: Lamp; link: string }> = ({ lamp, link }) => {
-  const [parameters] = useSearchParams();
-  const url = `${window.location.href.split('#')[0]}#/configurator/${link}`;
+const getUrl = (link: string) => `${window.location.href.split('#')[0]}#/configurator/${link}`;
 
+interface IExportPanelsProps {
+  lamp: Lamp;
+  link: string;
+  getOpenProps: (name: string) => { open: boolean; onOpenChange: (open: boolean) => void };
+}
+
+export const ExportPanels: React.FC<IExportPanelsProps> = ({ lamp, link, getOpenProps }) => {
   return (
-    <nav className='absolute top-3 left-1/2 flex -translate-x-1/2 gap-2'>
-      <Button asChild variant='outline' size='sm'>
-        <Link to='/'>
-          <FaArrowLeft /> Back
-        </Link>
-      </Button>
-      <MenuItem label='Share' icon={<FaShare />}>
+    <>
+      <Panel label='Share' icon={<FaShare />} {...getOpenProps('share')}>
         <p className='text-sm text-muted-foreground'>The link contains the whole lamp.</p>
-        <CopyButton label='Copy link' text={url} />
+        <CopyButton label='Copy link' text={getUrl(link)} />
         <div className='flex justify-between'>
           {getShareTargets(link).map(({ name, href }) => (
             <Button key={name} asChild variant='outline' size='icon'>
@@ -65,13 +68,8 @@ export const TopNavigation: React.FC<{ lamp: Lamp; link: string }> = ({ lamp, li
             Share with…
           </Button>
         ) : null}
-      </MenuItem>
-      <MenuItem label='View in your room' icon={<TbAugmentedReality />} isOpenAtStart={parameters.has('ar')}>
-        <Suspense fallback={<p className='text-sm text-muted-foreground'>Loading…</p>}>
-          <ArMenu lamp={lamp} link={link} />
-        </Suspense>
-      </MenuItem>
-      <MenuItem label='Download' icon={<FaDownload />}>
+      </Panel>
+      <Panel label='Download' icon={<FaDownload />} {...getOpenProps('download')}>
         <p className='text-sm text-muted-foreground'>For 3D printing, in millimetres. Lamp and base are two separate parts in one file.</p>
         <Button size='sm' onClick={() => downloadLamp(lamp, link, 'stl')}>
           Download STL
@@ -87,10 +85,35 @@ export const TopNavigation: React.FC<{ lamp: Lamp; link: string }> = ({ lamp, li
             </Button>
           </>
         ) : null}
-      </MenuItem>
-      <MenuItem label='Order' icon={<FaShoppingCart />}>
-        <Order lamp={lamp} url={url} />
-      </MenuItem>
-    </nav>
+      </Panel>
+    </>
+  );
+};
+
+/** @param children - the menus between the way back and the order */
+export const TopNavigation: React.FC<{ lamp: Lamp; link: string; children: ReactNode }> = ({ lamp, link, children }) => {
+  const [parameters] = useSearchParams();
+
+  return (
+    <>
+      <nav style={{ height: HEADER_HEIGHT }} className='fixed inset-x-0 top-0 flex items-center justify-between gap-1 border-b bg-background/90 px-3 md:justify-center md:gap-2'>
+        <Button asChild variant='outline' size='sm'>
+          <Link to='/' aria-label='Back' title='Back'>
+            <FaArrowLeft /> <span className='hidden md:inline'>Back</span>
+          </Link>
+        </Button>
+        {children}
+        <MenuItem label='Order' icon={<FaShoppingCart />}>
+          <Order lamp={lamp} url={getUrl(link)} />
+        </MenuItem>
+      </nav>
+      <div className='absolute left-3' style={{ top: HEADER_HEIGHT + 12 }}>
+        <MenuItem label='View in your room' icon={<TbAugmentedReality />} isOpenAtStart={parameters.has('ar')}>
+          <Suspense fallback={<p className='text-sm text-muted-foreground'>Loading…</p>}>
+            <ArMenu lamp={lamp} link={link} />
+          </Suspense>
+        </MenuItem>
+      </div>
+    </>
   );
 };

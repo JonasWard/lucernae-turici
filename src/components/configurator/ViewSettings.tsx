@@ -1,11 +1,9 @@
 import React from 'react';
 import { FaCog } from 'react-icons/fa';
 import { Switch } from '@/components/ui/switch';
-import { Panel } from './Panel';
+import { MenuItem } from './TopNavigation';
 
 interface IViewSettingsProps {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
   wireframe: boolean;
   setWireframe: (wireframe: boolean) => void;
   isShadeVisible: boolean;
@@ -17,8 +15,8 @@ interface IViewSettingsProps {
   children?: React.ReactNode;
 }
 
-export const ViewSettings: React.FC<IViewSettingsProps> = ({ open, onOpenChange, wireframe, setWireframe, isShadeVisible, setIsShadeVisible, isExploring, setIsExploring, asSlider, setAsSlider, children }) => (
-  <Panel label='Settings' icon={<FaCog />} open={open} onOpenChange={onOpenChange}>
+export const ViewSettings: React.FC<IViewSettingsProps> = ({ wireframe, setWireframe, isShadeVisible, setIsShadeVisible, isExploring, setIsExploring, asSlider, setAsSlider, children }) => (
+  <MenuItem label='Settings' icon={<FaCog />}>
     <div role='group' aria-label='How to design the lamp' className='grid grid-cols-2 rounded-md bg-muted p-1'>
       {[true, false].map((value) => (
         <button
@@ -47,5 +45,5 @@ export const ViewSettings: React.FC<IViewSettingsProps> = ({ open, onOpenChange,
       </label>
     )}
     {children}
-  </Panel>
+  </MenuItem>
 );

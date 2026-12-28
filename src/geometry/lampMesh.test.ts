@@ -1,10 +1,11 @@
 import { expect, setDefaultTimeout, test } from 'bun:test';
-import { readLink } from '../state/lampSchema';
+import { getDefaultLamp, readLink } from '../state/lampSchema';
 import { createBaseMesh } from './baseMesh';
 import fixtures from './fixtures.json';
 import { Lamp } from './lamp';
-import { createLampMesh, Triangle } from './lampMesh';
-import { createDeformation } from './shape';
+import { getWarnings } from './getWarnings';
+import { createLampMesh, getVolume, Triangle } from './lampMesh';
+import { createDeformation, getFloors } from './shape';
 import { len, range, sub } from './vector';
 
 // the fixtures take a few seconds, more on a busy machine
@@ -148,4 +149,23 @@ test.each(grids)('rims of a $type with shell $shellThickness are closed', (footp
   expect(getVolume({ bufferOutside: 3 })).toBeGreaterThan(getVolume({}));
   if (footprint.shellThickness === 1) expect(getVolume({ bufferInside: 3 })).toBeGreaterThan(getVolume({}));
   [{ bufferInside: 10, bufferOutside: 10 }, { bufferInside: 0, bufferOutside: 0 }].forEach((change) => expect(countProblems(create(change)).open).toBe(0));
+});
+
+test.each(['AVbKgQJ4-JSKIU-ITjA', 'AS6MrVJRFC7owEUxRHmyA', 'ASJOhkSETkY9IAS06A30mgE', 'AUnEUDXsEoQy4K9QkvGZ5HlpOIFEQ'])('the existing link %s, that used to pinch to a point, has a body', (link) => {
+  const lamp = readLink(link);
+  const deform = createDeformation(lamp);
+  getFloors(lamp.heights).forEach((z) => expect(Math.hypot(...deform([1, 0], z).slice(0, 2))).toBeGreaterThan(0.099));
+  expect(getVolume(createLampMesh(lamp, 2))).toBeGreaterThan(0);
+});
+
+test('openings that turn an existing lamp inside out get limited', () => {
+  const footprint = { ...malculmius, circleRadius: 36, circleDivisions: 7, angleSplit: 0.47, offsetA: -20, offsetB: 20, innerRadius: 40 };
+  expect(getVolume(createLampMesh({ ...lamp, footprint }))).toBeGreaterThan(0);
+});
+
+test('warnings only show for lamps that are hard to print', () => {
+  expect(getWarnings(getDefaultLamp())).toEqual([]);
+  expect(getWarnings({ ...lamp, heights: { ...lamp.heights, totalHeight: 300 } })).toHaveLength(1);
+  expect(getWarnings({ ...lamp, heights: { ...lamp.heights, totalHeight: 50, storyCount: 40 } })).toHaveLength(1);
+  expect(getWarnings({ ...lamp, footprint: { type: 'hexGrid', size: 60, xCount: 4, yCount: 2 } })).toHaveLength(1);
 });

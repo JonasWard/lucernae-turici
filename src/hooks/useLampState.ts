@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Lamp } from '../geometry/lamp';
 import { getDefaultLamp, readLink, writeLink } from '../state/lampSchema';
 
@@ -47,18 +47,39 @@ export const useLampState = (link?: string) => {
     if (link && link !== present) setHistory(openLink(link));
   }, [link]);
 
+  // waits for a pause, because browsers limit how often the url can change
   useEffect(() => {
-    window.history.replaceState(null, '', `#/configurator/${present}`);
-    localStorage.setItem(PAST, JSON.stringify(past));
-    localStorage.setItem(PRESENT, present);
-    localStorage.setItem(FUTURE, JSON.stringify(future));
+    const timeout = setTimeout(() => {
+      window.history.replaceState(null, '', `#/configurator/${present}`);
+      localStorage.setItem(PAST, JSON.stringify(past));
+      localStorage.setItem(PRESENT, present);
+      localStorage.setItem(FUTURE, JSON.stringify(future));
+    }, 150);
+    return () => clearTimeout(timeout);
   }, [history]);
 
-  const setLamp = (newLamp: Lamp) =>
-    setHistory((h) => {
-      const newLink = writeLink(newLamp);
-      return newLink === h.present ? h : { past: [...h.past, h.present].slice(-MAXIMUM_STEPS), present: newLink, future: [] };
-    });
+  // all the changes until the next press of a button or key form a single step, like dragging a slider or typing a number
+  const [gesture, changedGesture] = [useRef(1), useRef(0)];
+  useEffect(() => {
+    const onPress = (e: Event) => {
+      const isTyping = e instanceof KeyboardEvent && (e.repeat || e.target instanceof HTMLInputElement);
+      if (!isTyping) gesture.current++;
+    };
+    window.addEventListener('pointerdown', onPress, true);
+    window.addEventListener('keydown', onPress, true);
+    return () => {
+      window.removeEventListener('pointerdown', onPress, true);
+      window.removeEventListener('keydown', onPress, true);
+    };
+  }, []);
+
+  const setLamp = (newLamp: Lamp) => {
+    const newLink = writeLink(newLamp);
+    if (newLink === present) return;
+    const isSameStep = gesture.current === changedGesture.current;
+    changedGesture.current = gesture.current;
+    setHistory((h) => ({ past: isSameStep ? h.past : [...h.past, h.present].slice(-MAXIMUM_STEPS), present: newLink, future: [] }));
+  };
   const undo = () =>
     setHistory((h) => (h.past.length ? { past: h.past.slice(0, -1), present: h.past[h.past.length - 1], future: [...h.future, h.present] } : h));
   const redo = () =>

@@ -110,10 +110,10 @@ export const getIconForKey = (
 export const IconRenderer: React.FC<IconRendererProps> = ({ name, type, noName = false, size = 20 }) => {
   const { mainIcon, subscript, superscript } = getIconForKey(name, type, size);
   return (
-    <div style={{ display: 'flex', flexDirection: 'row', height: size * 1.3 }}>
-      <div style={{ fontSize: size, alignItems: 'center' }}>{mainIcon}</div>
+    <div style={{ display: 'flex', flexDirection: 'row', alignItems: superscript || subscript ? undefined : 'center', height: size * 1.3 }}>
+      <div style={{ fontSize: size, lineHeight: 1.3 }}>{mainIcon}</div>
       {superscript || subscript ? (
-        <div style={{ fontSize: size * 0.5, display: 'flex', flexDirection: 'column' }}>
+        <div style={{ fontSize: size * 0.5, lineHeight: 1.3, display: 'flex', flexDirection: 'column' }}>
           {superscript ? <div key='superscript'>{superscript}</div> : <div style={{ height: '50%' }} />}
           {subscript ? <div key='subscript'>{subscript}</div> : <div style={{ height: '50%' }} />}
         </div>

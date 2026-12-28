@@ -1,8 +1,10 @@
-import { Button, Popover } from 'antd';
 import React, { ReactNode } from 'react';
 import { IoClose } from 'react-icons/io5';
+import { Button } from '@/components/ui/button';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 
 interface IPopoverWrapperProps {
+  name: string;
   open: boolean;
   toggleOpen: (open: boolean) => void;
   children: ReactNode;
@@ -11,38 +13,28 @@ interface IPopoverWrapperProps {
   disabled?: boolean;
 }
 
-export const PopoverWrapper: React.FC<IPopoverWrapperProps> = ({ open, toggleOpen, children, title, buttonIcon, disabled }) => {
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', width: '100%', alignItems: 'end' }}>
-      <Popover
-        placement='leftTop'
-        open={open}
-        onOpenChange={toggleOpen}
-        trigger='click'
-        color='#ffffffb0'
-        content={<div style={{ width: 'min(250px, calc(100vw - 96px))' }}>{children}</div>}
-        title={
-          <div
-            style={{
-              margin: '0px 0px 4px 0px',
-              paddingBottom: '6px',
-              width: 'calc(min(250px, calc(100vw - 96px)) -16px)',
-              borderBottom: '1px solid black',
-              display: 'flex',
-              flexDirection: 'row',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-            }}
-          >
-            <span>{title}</span>
-            <IoClose style={{ cursor: 'pointer' }} size={20} onClick={() => toggleOpen(false)} />
-          </div>
-        }
-      >
-        <Button disabled={disabled} style={{ margin: 8, width: 20 }}>
+export const PopoverWrapper: React.FC<IPopoverWrapperProps> = ({ name, open, toggleOpen, children, title, buttonIcon, disabled }) => (
+  <div className='flex w-full flex-col items-end'>
+    <Popover open={open} onOpenChange={toggleOpen}>
+      <PopoverTrigger asChild>
+        <Button variant='outline' size='icon' className="m-1.5 aria-expanded:border-primary [&_svg:not([class*='size-'])]:size-5" aria-label={name} title={name} disabled={disabled}>
           {buttonIcon}
         </Button>
-      </Popover>
-    </div>
-  );
-};
+      </PopoverTrigger>
+      <PopoverContent
+        side='left'
+        align='start'
+        collisionPadding={8}
+        className='max-h-(--radix-popover-content-available-height) w-[min(274px,calc(100vw-72px))] overflow-y-auto bg-popover/70 p-3'
+      >
+        <div className='mb-2 flex items-center justify-between border-b border-foreground pb-1.5 font-semibold'>
+          <span>{title}</span>
+          <button type='button' aria-label='Close' className='cursor-pointer' onClick={() => toggleOpen(false)}>
+            <IoClose size={20} />
+          </button>
+        </div>
+        {children}
+      </PopoverContent>
+    </Popover>
+  </div>
+);

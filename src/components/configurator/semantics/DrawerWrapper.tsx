@@ -1,8 +1,9 @@
-import { Button, Drawer, Popover } from 'antd';
 import React, { ReactNode } from 'react';
-import { IoClose } from 'react-icons/io5';
+import { Button } from '@/components/ui/button';
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 
 interface IDrawerWrapperProps {
+  name: string;
   open: boolean;
   toggleOpen: (open: boolean) => void;
   children: ReactNode;
@@ -11,37 +12,25 @@ interface IDrawerWrapperProps {
   disabled?: boolean;
 }
 
-export const DrawerWrapper: React.FC<IDrawerWrapperProps> = ({ open, toggleOpen, children, title, buttonIcon, disabled }) => {
-  return (
-    <>
-      <Drawer
-        placement='left'
-        style={{ backgroundColor: '#ffffffb0', width: 'calc(100vw - 64px)' }}
-        open={open}
-        closable={false}
-        mask={false}
-        styles={{ wrapper: { width: 'calc(100vw - 64px)' } }}
-        title={
-          <div
-            style={{
-              display: 'flex',
-              flexDirection: 'row',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-            }}
-          >
-            <span>{title}</span>
-            <IoClose style={{ cursor: 'pointer' }} size={20} onClick={() => toggleOpen(false)} />
-          </div>
-        }
-      >
-        {children}
-      </Drawer>
-      <div style={{ display: 'flex', flexDirection: 'column', width: '100%', alignItems: 'end' }}>
-        <Button disabled={disabled} onClick={() => toggleOpen(!open)} style={{ margin: 8, width: 20 }}>
+export const DrawerWrapper: React.FC<IDrawerWrapperProps> = ({ name, open, toggleOpen, children, title, buttonIcon, disabled }) => (
+  <div className='flex w-full flex-col items-end'>
+    <Sheet modal={false} open={open} onOpenChange={toggleOpen}>
+      <SheetTrigger asChild>
+        <Button variant='outline' size='icon' className="m-1.5 aria-expanded:border-primary [&_svg:not([class*='size-'])]:size-5" aria-label={name} title={name} disabled={disabled}>
           {buttonIcon}
         </Button>
-      </div>
-    </>
-  );
-};
+      </SheetTrigger>
+      <SheetContent
+        side='left'
+        aria-describedby={undefined}
+        className='w-[calc(100vw-64px)] bg-background/70'
+        onInteractOutside={(e) => e.preventDefault()} // the canvas and the other triggers decide when the sheet closes
+      >
+        <SheetHeader className='border-b'>
+          <SheetTitle>{title}</SheetTitle>
+        </SheetHeader>
+        <div className='overflow-y-auto px-4 pb-4'>{children}</div>
+      </SheetContent>
+    </Sheet>
+  </div>
+);

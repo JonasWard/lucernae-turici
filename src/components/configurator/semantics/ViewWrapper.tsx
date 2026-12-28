@@ -1,4 +1,3 @@
-import { Button, Drawer } from 'antd';
 import React, { ReactNode } from 'react';
 import { PopoverWrapper } from './PopoverWrapper';
 import { getIconForKey, IconRenderer } from './IconRenderer';
@@ -21,6 +20,7 @@ export const ViewWrapper: React.FC<IViewWrapperProps> = ({ children, displayType
     case DisplayType.POPOVER:
       return (
         <PopoverWrapper
+          name={name}
           open={activeName === name}
           toggleOpen={(v: boolean) => setActiveName(v ? name : '')}
           children={children}
@@ -32,6 +32,7 @@ export const ViewWrapper: React.FC<IViewWrapperProps> = ({ children, displayType
     case DisplayType.DRAWER:
       return (
         <DrawerWrapper
+          name={name}
           open={activeName === name}
           toggleOpen={(v: boolean) => setActiveName(v ? name : '')}
           children={children}

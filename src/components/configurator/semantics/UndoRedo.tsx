@@ -1,4 +1,4 @@
-import { Button } from 'antd';
+import { Button } from '@/components/ui/button';
 import React, { useEffect } from 'react';
 import { useState } from 'react';
 import { FaRedo, FaUndo } from 'react-icons/fa';
@@ -107,10 +107,10 @@ export const UndoRedo: React.FC<IUndoRedoProps> = ({ activeUrl, setActiveUrl }) 
   return (
     <div style={{ position: 'absolute', bottom: 10, left: 'calc(50vw - 95px)', right: 'calc(50vw - 95px)' }}>
       <div style={{ width: 190, justifyContent: 'space-between', display: 'flex' }}>
-        <Button onClick={undo} disabled={!canUndo}>
+        <Button variant='outline' size='sm' onClick={undo} disabled={!canUndo}>
           Undo <FaUndo />
         </Button>
-        <Button onClick={redo} disabled={!canRedo}>
+        <Button variant='outline' size='sm' onClick={redo} disabled={!canRedo}>
           <FaRedo /> Redo
         </Button>
       </div>

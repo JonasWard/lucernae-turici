@@ -7,7 +7,7 @@ import links from './links.json';
 
 test('existing links keep their values and stay the same', () => {
   (links as [string, ...number[]][]).forEach(([link, ...expected]) => {
-    const lamp = readLink(link);
+    const { lamp } = readLink(link);
     const getValues = (data: object, path = ''): number[] =>
       Object.entries(data).flatMap(([key, value]) => {
         if (typeof value === 'object') return getValues(value, path ? `${path}.${key}` : key);
@@ -22,7 +22,7 @@ test('existing links keep their values and stay the same', () => {
 });
 
 test('the default lamp fits in a link', () => {
-  expect(readLink(writeLink(getDefaultLamp()))).toEqual(getDefaultLamp());
+  expect(readLink(writeLink(getDefaultLamp())).lamp).toEqual(getDefaultLamp());
 });
 
 test.each(['', 'A', 'hello', '_w', 'AVlM8-n0I_PimApEUnXqFDJCfQAAAA'])('broken link "%s" is refused', (link) => {
@@ -42,7 +42,7 @@ test('every step of the morph is a valid lamp', () => {
   });
 });
 
-test('a version 2 lamp fits in a version 3 link', () => {
+test('a version 2 lamp fits in a version 4 link', () => {
   const lamp = { ...getDefaultLamp(), version: 2 };
-  expect(readLink(writeLink(upgradeLamp(readLink(writeLink(lamp)))))).toEqual(getDefaultLamp());
+  expect(readLink(writeLink(upgradeLamp(readLink(writeLink(lamp)).lamp))).lamp).toEqual(getDefaultLamp());
 });

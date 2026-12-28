@@ -53,7 +53,7 @@ const countProblems = (triangles: Triangle[]) => {
 
 test('lamps of existing links keep their shape', () => {
   const different = (fixtures as (string | number)[][]).filter(([link, , area, volume, , radius, height]) => {
-    const triangles = createLampMesh(readLink(link as string));
+    const triangles = createLampMesh(readLink(link as string).lamp);
     const expected = [area, volume, radius, height] as number[];
     return measure(triangles).some((x, i) => Math.abs(x - expected[i]) > 0.02 + Math.abs(x) * 0.004);
   });
@@ -63,7 +63,7 @@ test('lamps of existing links keep their shape', () => {
 test('lamps are closed', () => {
   const broken = (fixtures as (string | number)[][])
     .filter(([, count]) => (count as number) < 20000) // the larger ones only repeat more of the same
-    .map(([link]) => ({ link, ...countProblems(createLampMesh(readLink(link as string), 2)) }))
+    .map(([link]) => ({ link, ...countProblems(createLampMesh(readLink(link as string).lamp, 2)) }))
     .filter(({ open, invalid }) => open || invalid);
   expect(broken).toEqual([]);
 });
@@ -98,7 +98,7 @@ test.each<[string, Partial<Lamp>]>([
 test('bases are closed, not inside out and below the lamp', () => {
   const broken = (fixtures as (string | number)[][])
     .map(([link]) => {
-      const lamp = readLink(link as string);
+      const lamp = readLink(link as string).lamp;
       const triangles = createBaseMesh(lamp);
       return { link, ...countProblems(triangles), volume: measure(triangles)[1], maximum: Math.max(...triangles.flat().map((p) => p[2])) };
     })
@@ -154,7 +154,7 @@ test.each(grids)('rims of a $type with shell $shellThickness are closed', (footp
 });
 
 test.each(['AVbKgQJ4-JSKIU-ITjA', 'AS6MrVJRFC7owEUxRHmyA', 'ASJOhkSETkY9IAS06A30mgE', 'AUnEUDXsEoQy4K9QkvGZ5HlpOIFEQ'])('the existing link %s, that used to pinch to a point, has a body', (link) => {
-  const lamp = readLink(link);
+  const { lamp } = readLink(link);
   const deform = createDeformation(lamp);
   getFloors(lamp.heights).forEach((z) => expect(Math.hypot(...deform([1, 0], z).slice(0, 2))).toBeGreaterThan(0.099));
   expect(getVolume(createLampMesh(lamp, 2))).toBeGreaterThan(0);
@@ -174,7 +174,7 @@ test('warnings only show for lamps that are hard to print', () => {
 
 test('version 3 without its new options is the same as version 2', () => {
   (fixtures as (string | number)[][]).slice(0, 40).forEach(([link]) => {
-    const old = { ...readLink(link as string), version: 2 };
+    const old = { ...readLink(link as string).lamp, version: 2 };
     if (old.preProcessing) expect(createLampMesh(upgradeLamp(old), 2)).toEqual(createLampMesh(old, 2));
   });
 });

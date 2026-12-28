@@ -1,5 +1,5 @@
-import { Lamp } from '../geometry/lamp';
-import { getDefaultLamp, readLink, writeLink } from './lampSchema';
+import { Explore, getDefaultExplore } from '../explore/exploreLamp';
+import { readLink, writeExploreLink } from './lampSchema';
 
 /** A lamp with its history, every step is stored as its link */
 export interface StoredLamp {
@@ -78,18 +78,22 @@ export const openLink = (link?: string): StoredLamp => {
   return createLamp(link);
 };
 
-export const createDefaultLamp = (): StoredLamp => createLamp(writeLink(getDefaultLamp()));
-export const isUntouched = ({ present, past, future }: StoredLamp) => !past.length && !future.length && present === writeLink(getDefaultLamp());
+export const createDefaultLamp = (): StoredLamp => createLamp(writeExploreLink(getDefaultExplore()));
+export const isUntouched = ({ present, past, future }: StoredLamp) => !past.length && !future.length && present === writeExploreLink(getDefaultExplore());
 export const isBroken = (link?: string) => Boolean(link) && !isLink(link);
 
 /** @param isSameStep - replaces the present instead of adding a step to the history */
-export const changeLamp = (lamp: StoredLamp, value: Lamp, isSameStep: boolean): StoredLamp => ({
+export const changeLamp = (lamp: StoredLamp, link: string, isSameStep: boolean): StoredLamp => ({
   ...lamp,
   past: isSameStep ? lamp.past : [...lamp.past, lamp.present].slice(-MAXIMUM_STEPS),
-  present: writeLink(value),
+  present: link,
   future: [],
   editedAt: Date.now(),
 });
+
+/** The last place on the loops of the explorer that this lamp has been at */
+export const getLastExplore = ({ past, present }: StoredLamp): Explore =>
+  [...past, present].reverse().map((link) => readLink(link).explore).find(Boolean) ?? getDefaultExplore();
 
 export const undo = (lamp: StoredLamp): StoredLamp => {
   const { past, present, future } = lamp;

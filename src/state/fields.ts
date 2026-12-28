@@ -33,6 +33,22 @@ export const switchVariant = (schema: DenseSchema, field: UnionField, data: Data
     () => variant
   );
 
+/** Rounds the values to what the fields can hold, and drops everything that isn't a field */
+export const fitToFields = (schema: DenseSchema, fields: DenseField[], data: Data): Data =>
+  Object.fromEntries(
+    fields.map((field) => {
+      const value = data[field.name];
+      if (field.type === 'object') return [field.name, fitToFields(schema, field.fields, value)];
+      if (field.type === 'union') {
+        const variant = value[field.discriminator];
+        return [field.name, { [field.discriminator]: variant, ...fitToFields(schema, getVariantFields(schema, field, variant), value) }];
+      }
+      if (field.type !== 'int' && field.type !== 'fixed') return [field.name, value];
+      const step = field.type === 'fixed' ? field.precision : 1;
+      return [field.name, roundTo(Math.min(Math.max(Math.round(value / step) * step, field.min), field.max), step)];
+    })
+  );
+
 /** Goes through all the possible values of all the fields, for t from 0 to 1 */
 export const morph = (schema: DenseSchema, version: number, t: number): Data => {
   const wave = Math.cos(t * 2 * Math.PI) / 2 + 0.5;

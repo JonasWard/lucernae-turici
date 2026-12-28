@@ -49,5 +49,6 @@ export const fitToFields = (schema: DenseSchema, fields: DenseField[], data: Dat
     })
   );
 
-export const getDigits = (precision: number) => Math.max(Math.round(-Math.log10(precision)), 0);
+// steps like 0.5 and 0.05 need as many digits as 0.1 and 0.01
+export const getDigits = (precision: number) => Math.max(Math.ceil(-Math.log10(precision) - 1e-9), 0);
 export const roundTo = (value: number, precision: number) => Number(value.toFixed(getDigits(precision)));

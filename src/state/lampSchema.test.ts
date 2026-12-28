@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 import { UnionField } from 'densing';
-import { switchVariant, variantNamesOf } from './fields';
+import { roundTo, switchVariant, variantNamesOf } from './fields';
 import { getDefaultLamp, getSchema, readLink, upgradeLamp, writeLink } from './lampSchema';
 import links from './links.json';
 
@@ -39,3 +39,11 @@ test('a version 2 lamp fits in a version 4 link', () => {
   const lamp = { ...getDefaultLamp(), version: 2 };
   expect(readLink(writeLink(upgradeLamp(readLink(writeLink(lamp)).lamp))).lamp).toEqual(getDefaultLamp());
 });
+
+test.each([
+  [5.5, 0.5],
+  [0.55, 0.05],
+  [0.3, 0.1],
+  [12.34, 0.01],
+  [7, 1],
+])('%d stays the same in steps of %d', (value, step) => expect(roundTo(value, step)).toBe(value));

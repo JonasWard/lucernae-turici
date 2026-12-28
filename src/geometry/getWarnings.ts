@@ -1,6 +1,7 @@
 import { createFootprint } from './footprints';
 import { Lamp } from './lamp';
 import { createDeformation, getFloors } from './shape';
+import { range } from './vector';
 
 const MINIMUM_STORY = 2;
 const MAXIMUM_WIDTH = 250;
@@ -11,7 +12,8 @@ export const getWarnings = (lamp: Lamp): string[] => {
   const floors = getFloors(lamp.heights);
   const deform = createDeformation(lamp);
   const corners = createFootprint(lamp).cells.flat();
-  const points = floors.flatMap((z) => corners.map((p) => deform(p, z)));
+  const heights = lamp.preProcessing?.smooth ? range(50).map((i) => (floors[floors.length - 1] * i) / 49) : floors;
+  const points = heights.flatMap((z) => corners.map((p) => deform(p, z)));
   const getWidth = (axis: number) => {
     const [min, max] = points.reduce(([low, high], p) => [Math.min(low, p[axis]), Math.max(high, p[axis])], [Infinity, -Infinity]);
     return max - min;

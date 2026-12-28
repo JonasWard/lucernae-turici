@@ -5,8 +5,16 @@ export interface Lamp {
   footprint: Footprint;
   heights: Heights;
   base: { sideHeight: number; sideInnerRadius: number };
-  preProcessing?: { warp: Method; twist: Method }; // the alpha links don't have these
+  preProcessing?: { warp: Method; twist: Method; smooth?: boolean }; // the alpha links don't have these
+  shade?: Shade; // since version 3
 }
+
+type ShadeShape = { distance: number; smoothness: number; thickness: number };
+export type Shade =
+  | { type: 'none' }
+  | (ShadeShape & { type: 'plain' })
+  | (ShadeShape & { type: 'ribs'; count: number; depth: number })
+  | (ShadeShape & { type: 'waves' | 'dimples'; count: number; rows: number; depth: number });
 
 type Insets = { insetTop: number; insetBottom: number; insetSides: number };
 

@@ -1,13 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Lamp } from '../geometry/lamp';
 import { changeLamp, createDefaultLamp, getLamps, isBroken, isUntouched, openLink, redo, removeLamp, StoredLamp, storeLamp, undo } from '../state/lampList';
-import { readLink } from '../state/lampSchema';
+import { readLink, upgradeLamp } from '../state/lampSchema';
 
 /** The lamp that is being edited, together with its history. Keeps the url and the stored lamps up to date */
 export const useLampState = (link?: string) => {
   const [stored, setStored] = useState<StoredLamp>(() => openLink(link));
   const { id, past, present, future } = stored;
-  const lamp = useMemo(() => readLink(present), [present]);
+  const lamp = useMemo(() => {
+    const current = readLink(present);
+    return current.version === 2 ? upgradeLamp(current) : current;
+  }, [present]);
 
   // only changes when somebody opens another link, not when the url gets replaced below
   useEffect(() => {

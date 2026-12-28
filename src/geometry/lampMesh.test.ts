@@ -1,5 +1,5 @@
 import { expect, setDefaultTimeout, test } from 'bun:test';
-import { getDefaultLamp, readLink } from '../state/lampSchema';
+import { getDefaultLamp, readLink, upgradeLamp } from '../state/lampSchema';
 import { createBaseMesh } from './baseMesh';
 import fixtures from './fixtures.json';
 import { Lamp } from './lamp';
@@ -168,4 +168,27 @@ test('warnings only show for lamps that are hard to print', () => {
   expect(getWarnings({ ...lamp, heights: { ...lamp.heights, totalHeight: 300 } })).toHaveLength(1);
   expect(getWarnings({ ...lamp, heights: { ...lamp.heights, totalHeight: 50, storyCount: 40 } })).toHaveLength(1);
   expect(getWarnings({ ...lamp, footprint: { type: 'hexGrid', size: 60, xCount: 4, yCount: 2 } })).toHaveLength(1);
+});
+
+test('version 3 without its new options is the same as version 2', () => {
+  (fixtures as (string | number)[][]).slice(0, 40).forEach(([link]) => {
+    const old = { ...readLink(link as string), version: 2 };
+    if (old.preProcessing) expect(createLampMesh(upgradeLamp(old), 2)).toEqual(createLampMesh(old, 2));
+  });
+});
+
+test('smooth lamps are closed and curved', () => {
+  [none, incremental, wave].forEach((warp) =>
+    [none, incremental, wave].forEach((twist) =>
+      [cylinder, malculmius, { type: 'square', size: 50 } as const].forEach((footprint) => {
+        const triangles = createLampMesh({ ...lamp, version: 3, footprint, preProcessing: { warp, twist, smooth: true } }, 4);
+        expect(countProblems(triangles)).toEqual({ open: 0, shared: 0, degenerate: 0, invalid: 0 });
+        expect(measure(triangles)[1]).toBeGreaterThan(1000);
+      })
+    )
+  );
+  // every point of a corner has to be on the curve, also halfway a story
+  const preProcessing = { warp: none, twist: { ...incremental, total: 20 }, smooth: true };
+  const radii = createLampMesh({ ...lamp, version: 3, preProcessing }).flatMap((t) => t.map(([x, y]) => Math.hypot(x, y)));
+  expect(Math.max(...radii.slice(0, 5000))).toBeCloseTo(Math.SQRT2 * 25);
 });

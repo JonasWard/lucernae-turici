@@ -65,6 +65,7 @@ const FIELDS: Record<string, FieldInfo> = {
 
   warp: { label: 'Width' },
   twist: { label: 'Twist' },
+  smooth: { label: 'Smooth curves between storeys' },
   absolute: { label: 'Add to full width' },
   angle: { label: 'Amount', unit: 'rad' },
   total: { label: 'Over a height of', unit: 'cm' },

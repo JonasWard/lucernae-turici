@@ -1,10 +1,14 @@
 import { Cell, createFootprint, createOutsideCheck } from './footprints';
 import { Lamp } from './lamp';
 import { createProfile } from './profile';
-import { createDeformation, getFloors } from './shape';
+import { createDeformation, getFloors, isDeformed } from './shape';
+import { splitByHeight } from './splitByHeight';
 import { add, len, mean, mix, range, sub, V } from './vector';
 
 export type Triangle = [V, V, V];
+
+// height in which a smooth lamp gets split, divided by the divisions of an arch: 5 mm on the screen and 1.25 mm in exports
+const SMOOTH_STEP = 40;
 
 const MINIMUM_VERTICAL_COVERING = 1.5;
 const MINIMUM_HORIZONTAL_COVERING = 3;
@@ -39,6 +43,12 @@ export const getVolume = (triangles: Triangle[]): number =>
  * each cell of the footprint is repeated for every story, and gets an opening on all of its sides
  */
 export const createLampMesh = (lamp: Lamp, divisions = 8, hasLimits = lamp.version >= 2): Triangle[] => {
+  if (lamp.preProcessing?.smooth && isDeformed(lamp)) {
+    const deform = createDeformation(lamp);
+    const straight = createLampMesh({ ...lamp, preProcessing: undefined }, divisions, hasLimits);
+    return splitByHeight(straight, SMOOTH_STEP / divisions).map((triangle) => triangle.map((p) => deform(p, p[2])) as Triangle);
+  }
+
   const { extrusion } = lamp;
   const { cells, rims } = createFootprint(lamp);
   const isOutside = createOutsideCheck(cells);

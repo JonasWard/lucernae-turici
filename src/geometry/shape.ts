@@ -75,9 +75,13 @@ const getDeformation = (warp: Method, twist: Method, z: number): [number, number
 const isLegacyCollapsed = (warp: Method, twist: Method) =>
   warp.type !== 'none' && !warp.absolute && (warp.type === 'sin' ? warp.max === 0 && warp.min === 0 : twist.type !== 'none');
 
+export const isDeformed = ({ preProcessing }: Lamp): boolean =>
+  Boolean(preProcessing && (preProcessing.warp.type !== 'none' || preProcessing.twist.type !== 'none'));
+
 /** Creates the method that moves a point in plan to its position at height z */
-export const createDeformation = ({ version, preProcessing }: Lamp): ((p: V, z: number) => V) => {
-  if (!preProcessing || (preProcessing.warp.type === 'none' && preProcessing.twist.type === 'none')) return ([x, y], z) => [x, y, z];
+export const createDeformation = (lamp: Lamp): ((p: V, z: number) => V) => {
+  const { version, preProcessing } = lamp;
+  if (!preProcessing || !isDeformed(lamp)) return ([x, y], z) => [x, y, z];
 
   const { warp, twist } = preProcessing;
   const isLegacy = version < 2 && !isLegacyCollapsed(warp, twist);

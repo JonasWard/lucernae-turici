@@ -7,7 +7,7 @@ import { getWarnings } from '../geometry/getWarnings';
 import { SMALL_SCREEN, useMediaQuery } from '../hooks/useMediaQuery';
 import { useLampState } from '../hooks/useLampState';
 import { PANELS } from '../state/lampFields';
-import { getSchema } from '../state/lampSchema';
+import { getSchema, upgradeLamp } from '../state/lampSchema';
 import { DataSlider } from './configurator/DataSlider';
 import { Field } from './configurator/Field';
 import { LampList } from './configurator/LampList';
@@ -73,7 +73,7 @@ export const LampConfigurator: React.FC = () => {
         </Panel>
         <ViewSettings {...getOpenProps('settings')} {...{ wireframe, setWireframe, asSlider, setAsSlider }}>
           {lamp.version === 1 ? (
-            <Button variant='outline' size='sm' onClick={() => setLamp({ ...lamp, version: 2 })}>
+            <Button variant='outline' size='sm' onClick={() => setLamp(upgradeLamp(lamp))}>
               Update lamp to improved shapes
             </Button>
           ) : null}

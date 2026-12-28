@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 import { UnionField } from 'densing';
 import { Lamp } from '../geometry/lamp';
 import { morph, switchVariant, variantNamesOf } from './fields';
-import { getDefaultLamp, getSchema, readLink, writeLink } from './lampSchema';
+import { getDefaultLamp, getSchema, readLink, upgradeLamp, writeLink } from './lampSchema';
 import links from './links.json';
 
 test('existing links keep their values and stay the same', () => {
@@ -37,7 +37,12 @@ test('switching to another type keeps the shared values', () => {
 });
 
 test('every step of the morph is a valid lamp', () => {
-  [0, 1, 2].forEach((version) => {
+  [0, 1, 2, 3].forEach((version) => {
     for (let t = 0; t <= 1; t += 0.01) expect(() => writeLink(morph(getSchema(version), version, t) as Lamp)).not.toThrow();
   });
+});
+
+test('a version 2 lamp fits in a version 3 link', () => {
+  const lamp = { ...getDefaultLamp(), version: 2 };
+  expect(readLink(writeLink(upgradeLamp(readLink(writeLink(lamp)))))).toEqual(getDefaultLamp());
 });

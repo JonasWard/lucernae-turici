@@ -30,7 +30,6 @@ export const Panel: React.FC<IPanelProps> = ({ label, icon, open, onOpenChange, 
       <Sheet modal={false} open={open} onOpenChange={onOpenChange}>
         <SheetTrigger asChild>{button}</SheetTrigger>
         <SheetContent
-          side='bottom'
           style={{ height: SHEET_HEIGHT }}
           aria-describedby={undefined}
           onInteractOutside={(e) => e.preventDefault()} // the lamp can be turned while the sheet is open

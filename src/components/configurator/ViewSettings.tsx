@@ -1,6 +1,8 @@
 import React from 'react';
 import { RenderMethod } from '../../geometryGeneration/geometryEntry';
-import { Button, Select, Switch } from 'antd';
+import { Button } from '@/components/ui/button';
+import { Switch } from '@/components/ui/switch';
+import { OptionSelect } from './helpers/OptionSelect';
 import { DisplayType, getDisplayType } from './semantics/SemanticsRenderObject';
 import { ViewWrapper } from './semantics/ViewWrapper';
 import { MaterialFactory, MaterialUUIDColorStates } from '../../geometryGeneration/materialFactory';
@@ -43,9 +45,9 @@ export const ViewSettings: React.FC<IViewPortSettingsProps> = ({
     setActiveName={setActiveName}
     disabled={disabled}
   >
-    <div style={{ padding: '8px' }}>
-      <Select
-        style={{ width: '100%' }}
+    <div className='p-2'>
+      <OptionSelect
+        label='Render method'
         value={renderMethod}
         options={Object.entries(RenderMethod)
           .filter(([, s]) => import.meta.env.DEV || !s.endsWith('_Test'))
@@ -56,12 +58,15 @@ export const ViewSettings: React.FC<IViewPortSettingsProps> = ({
         }}
       />
     </div>
-    <div style={{ padding: '8px' }}>
-      <Switch checkedChildren={'slider'} unCheckedChildren={'numeric'} value={sliderInput} onChange={(s) => setSliderInput(s)} />
+    <div className='p-2'>
+      <label className='flex cursor-pointer items-center gap-2 text-sm'>
+        <Switch checked={sliderInput} onCheckedChange={setSliderInput} />
+        {sliderInput ? 'slider' : 'numeric'}
+      </label>
     </div>
-    <div style={{ padding: '8px' }}>
-      <Select
-        style={{ width: '100%' }}
+    <div className='p-2'>
+      <OptionSelect
+        label='Color map'
         value={MaterialFactory.UUIDColorOptions}
         options={Object.values(MaterialUUIDColorStates).map((s) => ({ label: s, value: s as MaterialUUIDColorStates }))}
         onSelect={(s: MaterialUUIDColorStates) => {
@@ -71,13 +76,13 @@ export const ViewSettings: React.FC<IViewPortSettingsProps> = ({
       />
     </div>
     {import.meta.env.DEV && scene && renderMethod === RenderMethod.NORMAL ? (
-      <div style={{ padding: '8px' }}>
-        <Button onClick={() => exportSTL(scene, getURLForData(data))}>Download STL</Button>
+      <div className='p-2'>
+        <Button variant='outline' size='sm' onClick={() => exportSTL(scene, getURLForData(data))}>Download STL</Button>
       </div>
     ) : null}
     {import.meta.env.DEV && scene && renderMethod === RenderMethod.NORMAL ? (
-      <div style={{ padding: '8px' }}>
-        <Button onClick={() => exportOBJ(scene, getURLForData(data))}>Download OBJ</Button>
+      <div className='p-2'>
+        <Button variant='outline' size='sm' onClick={() => exportOBJ(scene, getURLForData(data))}>Download OBJ</Button>
       </div>
     ) : null}
   </ViewWrapper>

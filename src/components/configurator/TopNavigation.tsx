@@ -1,6 +1,8 @@
-import { Button, Input, Popover } from 'antd';
 import React, { useEffect, useState } from 'react';
 import { FaArrowLeft, FaShare, FaShoppingCart } from 'react-icons/fa';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Email } from '../Email';
 import { useNavigate } from 'react-router-dom';
 
@@ -39,37 +41,29 @@ export const TopNavigation: React.FC<ITopNavigationProps> = ({ activeName, setAc
         right: 'calc(50vw - 95px)',
       }}
     >
-      <Button onClick={() => navigate('/')}>
+      <Button variant='outline' size='sm' onClick={() => navigate('/')}>
         <FaArrowLeft /> Back
       </Button>
-      <Popover
-        trigger='click'
-        open={activeName === 'share'}
-        onOpenChange={(b: boolean) => (b ? setActiveName('share') : setActiveName(''))}
-        placement='bottom'
-        title='Share'
-      >
-        <Button>
-          <FaShare />
-        </Button>
+      <Popover open={activeName === 'share'} onOpenChange={(b: boolean) => (b ? setActiveName('share') : setActiveName(''))}>
+        <PopoverTrigger asChild>
+          <Button variant='outline' size='sm' aria-label='Share'>
+            <FaShare />
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent className='w-auto text-sm font-semibold'>Share</PopoverContent>
       </Popover>
-      <Popover
-        trigger='click'
-        open={activeName === 'order'}
-        onOpenChange={(b: boolean) => (b ? setActiveName('order') : setActiveName(''))}
-        placement='bottom'
-        title='Order'
-        content={
-          <div style={{ width: 200, height: 100, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
-            <Input value={userName ?? undefined} onChange={(e) => setUserName(e.target.value)} placeholder='Name' status={!userName ? 'warning' : undefined} />
-            <Input value={userNumber ?? undefined} onChange={(e) => setUserNumber(e.target.value)} placeholder='Phone Number' />
-            <Email name={userName ?? undefined} phoneNumber={userNumber ?? undefined} />
-          </div>
-        }
-      >
-        <Button>
-          <FaShoppingCart />
-        </Button>
+      <Popover open={activeName === 'order'} onOpenChange={(b: boolean) => (b ? setActiveName('order') : setActiveName(''))}>
+        <PopoverTrigger asChild>
+          <Button variant='outline' size='sm' aria-label='Order'>
+            <FaShoppingCart />
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent className='flex w-60 flex-col gap-2'>
+          <span className='text-sm font-semibold'>Order</span>
+          <Input value={userName ?? ''} onChange={(e) => setUserName(e.target.value)} placeholder='Name' aria-label='Name' aria-invalid={!userName} />
+          <Input value={userNumber ?? ''} onChange={(e) => setUserNumber(e.target.value)} placeholder='Phone Number' aria-label='Phone Number' />
+          <Email name={userName ?? undefined} phoneNumber={userNumber ?? undefined} />
+        </PopoverContent>
       </Popover>
     </div>
   );

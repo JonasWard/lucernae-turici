@@ -1,4 +1,4 @@
-import { Button } from 'antd';
+import { Button } from '@/components/ui/button';
 import React from 'react';
 
 type IEmailProps = {
@@ -29,6 +29,7 @@ ${name ? `${name}` : ''}%0D%0A`;
 
 export const Email: React.FC<IEmailProps> = ({ title, label = 'Order via e-mail', phoneNumber, name }) => (
   <Button
+    variant='outline'
     disabled={!name}
     onClick={(e) => {
       window.location.href = createMailTo(undefined, title, phoneNumber, name);

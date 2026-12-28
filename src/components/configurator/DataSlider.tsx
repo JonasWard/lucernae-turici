@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { getVersionDataForLerping, lerpData } from '../../urlAsState/utils/spline';
 import { SemanticlyNestedDataEntry } from '../../urlAsState/types/semanticlyNestedDataEntry';
-import { Slider } from 'antd';
+import { Slider } from '@/components/ui/slider';
 
 interface IDataSliderProps {
   version: number;
@@ -22,7 +22,7 @@ export const DataSlider: React.FC<IDataSliderProps> = ({ version, setData }) => 
 
   return (
     <div style={{ position: 'absolute', left: 10, top: 130, bottom: 130 }}>
-      <Slider min={0} max={1} step={0.001} vertical onChange={(t) => setT(t)}></Slider>
+      <Slider aria-label='Morph through all shapes' min={0} max={1} step={0.001} orientation='vertical' onValueChange={([t]) => setT(t)} />
     </div>
   );
 };

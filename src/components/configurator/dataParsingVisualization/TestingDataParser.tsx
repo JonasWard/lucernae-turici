@@ -9,7 +9,7 @@ import { dataBitsStringifier } from '../../../urlAsState/parsers/parsers';
 import { DisplayType, SemanticsRenderObject } from '../semantics/SemanticsRenderObject';
 import { getDefaultObject, updateDataEntry } from '../../../urlAsState/objectmap/versionUpdate';
 import { allTests } from '../../../urlAsState/test/dataParserTests';
-import { Button } from 'antd';
+import { Button } from '@/components/ui/button';
 import { FaArrowLeft } from 'react-icons/fa';
 
 const renderDataAttributes = ['bits', 'min', 'max', 'precision'];
@@ -99,7 +99,7 @@ export const TestingDataParser: React.FC = () => {
   return (
     <>
       <div style={{ overflowY: 'auto', height: '100vh', padding: '20px' }}>
-        <Button onClick={() => navigate('/')}>
+        <Button variant='outline' size='sm' onClick={() => navigate('/')}>
           <FaArrowLeft /> Back
         </Button>
         <span>NestedData: </span>

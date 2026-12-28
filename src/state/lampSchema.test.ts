@@ -37,7 +37,7 @@ test('switching to another type keeps the shared values', () => {
 });
 
 test('every step of the morph is a valid lamp', () => {
-  [0, 1].forEach((version) => {
+  [0, 1, 2].forEach((version) => {
     for (let t = 0; t <= 1; t += 0.01) expect(() => writeLink(morph(getSchema(version), version, t) as Lamp)).not.toThrow();
   });
 });

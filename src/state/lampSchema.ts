@@ -57,7 +57,7 @@ const createAlphaSchema = (): DenseSchema => {
   );
 };
 
-// version 1 and later
+// version 1 and 2, these only differ in how the shape gets calculated
 const createBetaSchema = (): DenseSchema => {
   const createGrid = () => [
     fixed('size', 8, 120, 1, 20),
@@ -144,4 +144,4 @@ const readVersion = (link: string) => base64url.indexOf(link[0]) * 4 + (base64ur
 
 export const readLink = (link: string): Lamp => undensing(getSchema(readVersion(link)), link);
 export const writeLink = (lamp: Lamp): string => densing(getSchema(lamp.version), lamp);
-export const getDefaultLamp = (): Lamp => getDefaultData(beta);
+export const getDefaultLamp = (): Lamp => ({ ...getDefaultData(beta), version: 2 });

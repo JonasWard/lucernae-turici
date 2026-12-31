@@ -1,9 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <style>
-    .wall { fill: #1e1b2e }
-    @media (prefers-color-scheme: dark) { .outer { fill: #8d86b5 } }
-  </style>
-  <path class="wall outer" d="M32 3Q56 14 56 36V61H8V36Q8 14 32 3Z"/>
-  <path fill="#ffd27a" d="M32 14Q46 22 46 38V61H18V38Q18 22 32 14Z"/>
-  <path class="wall" d="M32 27Q38.5 32 38.5 42V61H25.5V42Q25.5 32 32 27Z"/>
+  <defs>
+    <radialGradient id="glow" cx=".5" cy=".6" r=".65">
+      <stop offset="0" stop-color="#7a5f4a"/>
+      <stop offset=".55" stop-color="#40334a"/>
+      <stop offset="1" stop-color="#1e1b2e"/>
+    </radialGradient>
+  </defs>
+  <rect width="64" height="64" rx="12" fill="url(#glow)"/>
+  <!-- every arch has two sides that slope down from the line in its middle, like in the render of the logo -->
+  <g transform="translate(6.4 6.4) scale(.8)">
+    <path fill="#b09be0" d="M32 3Q8 14 8 36V61L13 56V37Q13 18 32 8.5ZM32 8.5Q51 18 51 37V56L46 61V38Q46 22 32 14ZM32 27Q25.5 32 25.5 42V61L32 54.5Z"/>
+    <path fill="#ffd27a" d="M32 3Q56 14 56 36V61L51 56V37Q51 18 32 8.5ZM32 8.5Q13 18 13 37V56L18 61V38Q18 22 32 14ZM32 27Q38.5 32 38.5 42V61L32 54.5Z"/>
+    <path fill="#e0bcb4" d="M8 61L13 56L18 61ZM46 61L51 56L56 61ZM25.5 61L32 54.5L38.5 61Z"/>
+  </g>
 </svg>

@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import jonasWard from './assets/jonasward.svg';
 import lamps from './assets/lamps.webp';
-import logo from './assets/logo.svg';
+import logo from './assets/logo.webp';
 
 const LINKS = [
   { label: 'LinkedIn', icon: <FaLinkedin />, href: 'https://www.linkedin.com/in/wardjonas/' },
@@ -17,15 +17,15 @@ export const LandingPage: React.FC = () => (
     <a href='https://jonasward.ch/' title='Website of Jonas Ward' className='self-start transition-opacity hover:opacity-70'>
       <img src={jonasWard} alt='Jonas Ward' className='h-9 w-auto' />
     </a>
-    <h1 className='flex items-center gap-3 text-4xl font-bold'>
-      <img src={logo} alt='' className='size-12' />
+    <h1 className='flex flex-col items-center gap-4 text-4xl font-bold'>
+      <img src={logo} alt='' className='size-28 rounded-2xl shadow-lg md:size-36' />
       Lucernae Turici
     </h1>
     <p className='max-w-md text-lg'>Design your own architectural lamp, then 3D print it or have it made. From Zürich, with love.</p>
     <Button asChild className='h-11 px-8 text-base'>
       <Link to='/configurator'>Design a lamp</Link>
     </Button>
-    <img src={lamps} alt='Three lamps with arched openings, made with the configurator' className='max-h-[50vh] w-full max-w-3xl flex-1 object-contain' />
+    <img src={lamps} alt='Three lamps with arched openings, made with the configurator' className='max-h-[50vh] w-full md:max-h-[max(16rem,100vh_-_35.5rem)] max-w-3xl flex-1 object-contain' />
     <footer className='flex flex-col items-center gap-2 text-sm'>
       <div className='flex gap-2'>
         {LINKS.map(({ label, icon, href }) => (
